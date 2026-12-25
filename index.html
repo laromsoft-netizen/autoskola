@@ -382,11 +382,14 @@
                 <button onclick="switchTab('students')" id="tab-students" class="nav-tab px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap flex items-center gap-2 bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 border border-stone-200/80 dark:border-stone-800 transition">
                     <i data-lucide="users" class="w-4 h-4"></i> Žiaci a progres
                 </button>
-                <button onclick="switchTab('exams')" id="tab-exams" class="nav-tab px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap flex items-center gap-2 bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 border border-stone-200/80 dark:border-stone-800 transition">
+                <button onclick="switchTab('exams')" id="tab-exams" class="hidden nav-tab px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap flex items-center gap-2 bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 border border-stone-200/80 dark:border-stone-800 transition">
                     <i data-lucide="award" class="w-4 h-4"></i> Záverečné skúšky
                 </button>
                 <button onclick="switchTab('vehicle')" id="tab-vehicle" class="nav-tab px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap flex items-center gap-2 bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 border border-stone-200/80 dark:border-stone-800 transition">
                     <i data-lucide="gauge" class="w-4 h-4"></i> Vozidlo a kniha jázd
+                </button>
+                <button type="button" onclick="openMoreSheet()" id="moreBtn" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap flex items-center gap-2 bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-300 border border-stone-200/80 dark:border-stone-800">
+                    <i data-lucide="more-horizontal" class="w-4 h-4"></i> Viac
                 </button>
             </div>
 
@@ -853,7 +856,8 @@
             </div>
             <div class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
                 <!-- Údaje inštruktora -->
-                <form onsubmit="saveAdminProfile(event)" class="space-y-3 bg-stone-50 dark:bg-stone-800/80 p-4 rounded-2xl border border-stone-200/80 dark:border-stone-700">
+                <div id="instructorsAdminBox" class="mb-4 p-3 rounded-xl border border-stone-200 dark:border-stone-700"></div>
+                    <form onsubmit="saveAdminProfile(event)" class="space-y-3 bg-stone-50 dark:bg-stone-800/80 p-4 rounded-2xl border border-stone-200/80 dark:border-stone-700">
                     <p class="text-xs font-extrabold text-stone-800 dark:text-stone-100">Profil inštruktora (zobrazuje sa žiakom)</p>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <div>
@@ -1061,6 +1065,7 @@
                     publicUrl: ''
                 },
                 vehicles: [],
+                instructors: [],
                 students: [],
                 sessions: [],
                 changelog: [
@@ -1182,6 +1187,276 @@
             const diff = Math.round((d1 - d0) / 86400000);
             if (diff > 1) return '';
             return `<div class="col-span-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 rounded-2xl p-4 text-sm font-bold">Pripomienka: ${diff === 0 ? 'dnes' : 'zajtra'} o ${escapeHtml(next.time)} – ${escapeHtml(next.title)} (${escapeHtml(next.location)})</div>`;
+        }
+
+        function renderOwnerExtras() {
+            const grid = document.getElementById('dashboardStatsGrid');
+            if (!grid) return;
+            let box = document.getElementById('ownerExtrasBox');
+            if (!box) {
+                box = document.createElement('div');
+                box.id = 'ownerExtrasBox';
+                box.className = 'space-y-3';
+                grid.parentElement.insertBefore(box, grid);
+            }
+            let last = 0;
+            try { last = Number(localStorage.getItem('lastBackupAt') || 0); } catch (e) { /* nič */ }
+            const days = last ? Math.floor((Date.now() - last) / 86400000) : null;
+            const backupHtml = (days === null || days >= 7)
+                ? `<div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between gap-3"><span>${days === null ? 'Zálohu ste ešte nerobili.' : `Posledná záloha bola pred ${days} dňami.`} Odporúčame zálohovať raz týždenne.</span><button type="button" onclick="backupAndOpenGoogleDrive()" class="shrink-0 px-3 py-2 font-bold bg-amber-600 text-white rounded-lg">Zálohovať teraz</button></div>`
+                : '';
+            const nd = new Date();
+            const pad = (n) => String(n).padStart(2, '0');
+            const ym = `${nd.getFullYear()}-${pad(nd.getMonth() + 1)}`;
+            const today = `${ym}-${pad(nd.getDate())}`;
+            const people = [{ id: 'owner', name: appState.admin.name || 'Majiteľ' }, ...(appState.instructors || []).map(i => ({ id: i.id, name: i.name }))];
+            let summaryHtml = '';
+            if (people.length > 1) {
+                const rows = people.map(p => {
+                    const sts = appState.students.filter(x => (x.instructorId || 'owner') === p.id).length;
+                    const ses = appState.sessions.filter(x => (x.instructorId || 'owner') === p.id);
+                    const upcoming = ses.filter(x => x.status !== 'completed' && x.date >= today).length;
+                    const vh = ses.filter(x => x.status === 'completed' && x.type === 'drive' && (x.date || '').startsWith(ym))
+                        .reduce((a, x) => a + (Number(x.vh) || 2) * (x.bookedStudents || []).filter(id => !(Array.isArray(x.noShow) ? x.noShow : []).includes(id)).length, 0);
+                    return `<tr class="border-t border-stone-100 dark:border-stone-800"><td class="py-1.5 pr-2 font-semibold">${escapeHtml(p.name)}</td><td class="py-1.5 text-center">${sts}</td><td class="py-1.5 text-center">${upcoming}</td><td class="py-1.5 text-center">${vh}</td></tr>`;
+                }).join('');
+                summaryHtml = `<div class="p-3 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 overflow-x-auto"><p class="text-xs font-extrabold mb-2">Súhrn podľa inštruktorov</p><table class="w-full text-xs"><thead class="text-stone-500 dark:text-stone-400"><tr><th class="text-left pb-1">Inštruktor</th><th>Žiaci</th><th>Nadchádzajúce</th><th>VH tento mesiac</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+            }
+            box.innerHTML = backupHtml + summaryHtml;
+        }
+
+        function setupSubstituteSelect(assignSel) {
+            let ns = document.getElementById('sessionSubstituteSelect');
+            if (!ns) {
+                const wrap = assignSel.parentElement.cloneNode(true);
+                const lab = wrap.querySelector('label');
+                if (lab) { lab.textContent = 'Zastupovanie (voliteľné)'; lab.removeAttribute('for'); }
+                ns = wrap.querySelector('select');
+                ns.id = 'sessionSubstituteSelect';
+                assignSel.parentElement.after(wrap);
+            }
+            const me = myInstructorId();
+            const people = [{ id: 'owner', name: appState.admin.name || 'Majiteľ' }, ...(appState.instructors || []).map(i => ({ id: i.id, name: i.name }))].filter(p => p.id !== me);
+            ns.innerHTML = '<option value="">-- Termín vediem ja --</option>' + people.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
+        }
+
+        const DEFAULT_COURSE_STEPS = [
+            { id: 'k1', title: 'Teória: dopravné predpisy' },
+            { id: 'k2', title: 'Teória: dopravné značky a situácie' },
+            { id: 'k3', title: 'Teória: prvá pomoc a technika vozidla' },
+            { id: 'k4', title: 'Zoznámenie s vozidlom a ovládacími prvkami' },
+            { id: 'k5', title: 'Jazda na cvičisku' },
+            { id: 'k6', title: 'Jazda v meste' },
+            { id: 'k7', title: 'Jazda mimo mesta' },
+            { id: 'k8', title: 'Manévrovanie: parkovanie, cúvanie, otáčanie' },
+            { id: 'k9', title: 'Nácvik na skúšku' },
+            { id: 'k10', title: 'Záverečná skúška' }
+        ];
+
+        function getCourseSteps() {
+            return (Array.isArray(appState.courseSteps) && appState.courseSteps.length) ? appState.courseSteps : DEFAULT_COURSE_STEPS;
+        }
+
+        function showSheet(titleHtml, html) {
+            closeSheet();
+            const ov = document.createElement('div');
+            ov.id = 'sheetOverlay';
+            ov.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center';
+            ov.innerHTML = `<div class="w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-t-3xl bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 p-5 shadow-2xl"><div class="flex items-center justify-between mb-3"><h3 class="font-extrabold text-base">${titleHtml}</h3><button type="button" onclick="closeSheet()" class="px-3 py-1 text-lg font-bold" aria-label="Zavrieť">✕</button></div>${html}</div>`;
+            ov.addEventListener('click', (e) => { if (e.target === ov) closeSheet(); });
+            document.body.appendChild(ov);
+        }
+
+        function closeSheet() {
+            const o = document.getElementById('sheetOverlay');
+            if (o) o.remove();
+        }
+
+        function openMoreSheet() {
+            const isOwner = currentUser && currentUser.role === 'admin' && currentUser.isOwner !== false;
+            const btn = 'w-full text-left px-4 py-3 mb-2 rounded-xl bg-stone-100 dark:bg-stone-800 text-sm font-bold';
+            showSheet('Viac', `
+                <button type="button" class="${btn}" onclick="closeSheet(); switchTab('exams')">Záverečné skúšky</button>
+                ${isOwner ? `
+                <button type="button" class="${btn}" onclick="openCourseMapEditor()">Mapa kurzu (kroky výcviku)</button>
+                <button type="button" class="${btn}" onclick="closeSheet(); showQrModal()">QR kód aplikácie pre žiakov</button>
+                <button type="button" class="${btn}" onclick="closeSheet(); backupAndOpenGoogleDrive()">Zálohovať dáta</button>` : ''}
+            `);
+        }
+
+        function renderQuickActions() {
+            const grid = document.getElementById('dashboardStatsGrid');
+            if (!grid) return;
+            let box = document.getElementById('quickActionsBox');
+            if (!box) {
+                box = document.createElement('div');
+                box.id = 'quickActionsBox';
+                grid.parentElement.insertBefore(box, grid);
+                box.innerHTML = `<div class="grid grid-cols-3 gap-2">
+                    <button type="button" onclick="openModal('addStudentModal')" class="py-3 px-2 text-xs font-bold bg-teal-700 hover:bg-teal-800 text-white rounded-xl shadow-sm">+ Pridať žiaka a odoslať údaje</button>
+                    <button type="button" onclick="openNewSessionModal('drive')" class="py-3 px-2 text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white rounded-xl shadow-sm">+ Nová jazda</button>
+                    <button type="button" onclick="openNewSessionModal('theory')" class="py-3 px-2 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-sm">+ Nová teória</button>
+                </div>`;
+            }
+        }
+
+        function studentSituation(st) {
+            const pill = (txt, cls) => `<span class="inline-block mt-1 px-2 py-0.5 rounded-md text-[11px] font-bold ${cls}">${escapeHtml(txt)}</span>`;
+            const done = Number(st.completedVh) || 0, target = Number(st.targetVh) || 0;
+            if (target && done >= target) return { border: 'border-l-emerald-500', pill: pill('Hodiny splnené', 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300') };
+            if (st.medicalStatus && st.medicalStatus !== 'Platná') return { border: 'border-l-red-500', pill: pill('Lekárska neplatná', 'bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-300') };
+            let last = 0;
+            appState.sessions.forEach(x => {
+                if (x.type === 'drive' && x.status === 'completed' && (x.bookedStudents || []).includes(st.id) && !(Array.isArray(x.noShow) ? x.noShow : []).includes(st.id)) {
+                    const t = new Date(x.date).getTime();
+                    if (t > last) last = t;
+                }
+            });
+            const ref = last || Number(st.createdAt) || 0;
+            const days = ref ? Math.floor((Date.now() - ref) / 86400000) : 0;
+            if (days >= 14) return { border: 'border-l-amber-500', pill: pill(`Dlho nejazdil (${days} dní)`, 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300') };
+            if (st.paidStatus && st.paidStatus !== 'Uhradené') return { border: 'border-l-violet-500', pill: pill('Kurz neuhradený', 'bg-violet-100 text-violet-800 dark:bg-violet-950/60 dark:text-violet-300') };
+            return { border: 'border-l-teal-500', pill: '' };
+        }
+
+        function courseProgressHtml(st) {
+            const steps = getCourseSteps();
+            if (!steps.length) return '';
+            const done = st.steps || {};
+            const n = steps.filter(x => done[x.id]).length;
+            const pct = Math.round(n / steps.length * 100);
+            return `<div class="col-span-full bg-white dark:bg-stone-900 p-4 rounded-2xl border border-stone-200/80 dark:border-stone-800 shadow-sm">
+                <div class="flex justify-between text-xs font-bold mb-2"><span>Môj postup v kurze</span><span>${n} / ${steps.length}</span></div>
+                <div class="h-2 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden"><div class="h-full bg-emerald-500" style="width:${pct}%"></div></div>
+                <ul class="mt-3 space-y-1">${steps.map(x => `<li class="text-xs flex items-center gap-2 ${done[x.id] ? 'text-emerald-700 dark:text-emerald-400 font-semibold' : 'text-stone-500 dark:text-stone-400'}"><span>${done[x.id] ? '✓' : '○'}</span>${escapeHtml(x.title)}</li>`).join('')}</ul>
+            </div>`;
+        }
+
+        function openStudentExtras(stId, tab) {
+            const st = appState.students.find(s => s.id === stId);
+            if (!st) return;
+            tab = tab || 'steps';
+            const steps = getCourseSteps();
+            const done = st.steps || {};
+            const n = steps.filter(x => done[x.id]).length;
+            const pct = steps.length ? Math.round(n / steps.length * 100) : 0;
+            const note = (appState.notes || {})[`${myInstructorId()}_${stId}`];
+            const tabBtn = (id, label) => `<button type="button" onclick="openStudentExtras(${jsArg(stId)}, '${id}')" class="flex-1 py-2 text-xs font-bold rounded-xl ${tab === id ? 'bg-teal-700 text-white' : 'bg-stone-100 dark:bg-stone-800'}">${label}</button>`;
+            const body = tab === 'steps'
+                ? `<div class="text-xs font-bold mb-1">${n} / ${steps.length} krokov (${pct}%)</div>
+                   <div class="h-2 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden mb-3"><div class="h-full bg-emerald-500" style="width:${pct}%"></div></div>
+                   ${steps.map(x => `<label class="flex items-start gap-2 py-1.5 text-sm cursor-pointer"><input type="checkbox" ${done[x.id] ? 'checked' : ''} onchange="toggleCourseStep(${jsArg(stId)}, ${jsArg(x.id)})" class="mt-0.5 w-4 h-4"><span>${escapeHtml(x.title)}</span></label>`).join('')}
+                   <p class="text-[11px] text-stone-500 dark:text-stone-400 mt-2">Žiak vidí svoj postup vo svojom prehľade.</p>`
+                : `<p class="text-xs text-stone-500 dark:text-stone-400 mb-2">Súkromná poznámka: vidíte ju len vy, žiak ani kolegovia ju nevidia. (Poznámka v karte žiaka je pre žiaka viditeľná.)</p>
+                   <textarea id="privNoteInput" rows="8" class="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl">${escapeHtml(note ? note.text : '')}</textarea>
+                   <button type="button" onclick="saveStudentNote(${jsArg(stId)})" class="mt-2 px-4 py-2 text-xs font-bold bg-teal-700 hover:bg-teal-800 text-white rounded-xl">Uložiť poznámku</button>`;
+            showSheet(escapeHtml(st.name), `<div class="flex gap-2 mb-3">${tabBtn('steps', 'Postup kurzu')}${tabBtn('notes', 'Súkromné poznámky')}</div>${body}`);
+        }
+
+        function toggleCourseStep(stId, stepId) {
+            const st = appState.students.find(s => s.id === stId);
+            if (!st) return;
+            st.steps = { ...(st.steps || {}) };
+            st.steps[stepId] = !st.steps[stepId];
+            saveState();
+            if (window.CloudSync) window.CloudSync.upsertStudent(st);
+            openStudentExtras(stId, 'steps');
+        }
+
+        function saveStudentNote(stId) {
+            const text = document.getElementById('privNoteInput').value;
+            const me = myInstructorId();
+            const note = { id: `${me}_${stId}`, studentId: stId, instructorId: me, text, updatedAt: Date.now() };
+            appState.notes = appState.notes || {};
+            appState.notes[note.id] = note;
+            saveState();
+            if (window.CloudSync) window.CloudSync.saveNote(note);
+            showToast('Poznámka uložená (vidíte ju len vy).');
+        }
+
+        function openCourseMapEditor() {
+            if (currentUser && currentUser.isOwner === false) return;
+            const row = (id, title) => `<div class="flex gap-2 mb-2" data-step-id="${escapeHtml(id)}"><input class="stepTitle flex-1 px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl" value="${escapeHtml(title)}"><button type="button" onclick="this.parentElement.remove()" class="px-3 text-red-600 font-bold" aria-label="Odstrániť">✕</button></div>`;
+            showSheet('Mapa kurzu – kroky', `
+                <p class="text-xs text-stone-500 dark:text-stone-400 mb-3">Upravte kroky podľa vášho výcviku. Rozsah a obsah výcviku určujú právne predpisy, preto mapu porovnajte s aktuálnym znením vyhlášky.</p>
+                <div id="courseStepRows">${getCourseSteps().map(x => row(x.id, x.title)).join('')}</div>
+                <button type="button" onclick="document.getElementById('courseStepRows').insertAdjacentHTML('beforeend', this.dataset.row)" data-row="${escapeHtml(row('', ''))}" class="px-3 py-2 text-xs font-bold bg-stone-100 dark:bg-stone-800 rounded-xl">+ Pridať krok</button>
+                <button type="button" onclick="saveCourseSteps()" class="ml-2 px-4 py-2 text-xs font-bold bg-teal-700 hover:bg-teal-800 text-white rounded-xl">Uložiť mapu</button>`);
+        }
+
+        function saveCourseSteps() {
+            const out = [];
+            document.querySelectorAll('#courseStepRows [data-step-id]').forEach((r, i) => {
+                const t = r.querySelector('.stepTitle').value.trim();
+                if (t) out.push({ id: r.dataset.stepId || ('k' + Date.now().toString(36) + i), title: t });
+            });
+            appState.courseSteps = out;
+            saveState();
+            if (window.CloudSync) window.CloudSync.saveConfig(appState);
+            closeSheet();
+            renderAppShell();
+            showToast('Mapa kurzu bola uložená.');
+        }
+
+        function myInstructorId() {
+            return (currentUser && currentUser.role === 'admin' && currentUser.instructorId) || 'owner';
+        }
+
+        function renderInstructorsAdmin() {
+            const box = document.getElementById('instructorsAdminBox');
+            if (!box) return;
+            const list = appState.instructors || [];
+            const sig = JSON.stringify(list.map(i => [i.id, i.name, i.email, i.phone])) + (window.__instrCreds || '');
+            if (box.dataset.sig === sig && box.innerHTML) return;
+            box.dataset.sig = sig;
+            const inp = 'w-full px-3 py-2 text-xs bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 rounded-lg';
+            box.innerHTML = `
+                <h4 class="text-xs font-extrabold text-stone-900 dark:text-stone-100 mb-2">Inštruktori autoškoly</h4>
+                <div class="divide-y divide-stone-100 dark:divide-stone-800">
+                    ${list.length ? list.map(i => `
+                        <div class="py-2 flex items-center justify-between gap-2 text-xs">
+                            <span><b>${escapeHtml(i.name)}</b><br>${escapeHtml(i.email)} • ${escapeHtml(i.phone || '')}</span>
+                            <span class="flex gap-3">
+                                <button type="button" onclick="resetInstructorPassword(${jsArg(i.email)})" class="font-bold text-teal-700 dark:text-teal-400 underline">Obnoviť heslo</button>
+                                <button type="button" onclick="deleteInstructor(${jsArg(i.id)})" class="font-bold text-red-600 dark:text-red-400 underline">Odstrániť</button>
+                            </span>
+                        </div>`).join('') : '<p class="py-2 text-xs text-stone-500 dark:text-stone-400">Zatiaľ žiadni ďalší inštruktori.</p>'}
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2">
+                    <input id="newInstrName" placeholder="Meno" class="${inp}">
+                    <input id="newInstrEmail" type="email" placeholder="E-mail" class="${inp}">
+                    <input id="newInstrPhone" placeholder="Telefón" class="${inp}">
+                </div>
+                <button type="button" onclick="addInstructor()" class="mt-2 px-3 py-2 text-xs font-bold bg-teal-700 hover:bg-teal-800 text-white rounded-lg">+ Pridať inštruktora</button>
+                ${window.__instrCreds ? `<pre class="mt-2 p-2 text-[11px] whitespace-pre-wrap break-all bg-stone-100 dark:bg-stone-800 rounded-lg">${escapeHtml(window.__instrCreds)}</pre><p class="text-[11px] text-stone-500 dark:text-stone-400 mt-1">Pošlite údaje inštruktorovi. Heslo sa už nezobrazí.</p>` : ''}
+            `;
+        }
+
+        async function addInstructor() {
+            const name = document.getElementById('newInstrName').value.trim();
+            const email = document.getElementById('newInstrEmail').value.trim().toLowerCase();
+            const phone = document.getElementById('newInstrPhone').value.trim();
+            if (!name || !email) { showToast('Vyplňte meno a e-mail inštruktora.'); return; }
+            if (!window.CloudSync || !window.CloudSync.isOnline()) { showToast('Bez pripojenia nie je možné vytvoriť účet.'); return; }
+            const password = generateStudentPassword();
+            const acc = await window.CloudSync.createStudentAccount(email, password);
+            if (!acc.ok) { showToast(acc.reason); return; }
+            await window.CloudSync.upsertInstructor({ id: acc.uid, name, email, phone, createdAt: Date.now() });
+            const base = location.origin + location.pathname.replace(/index\.html$/, '');
+            window.__instrCreds = `Aplikácia: ${base}\nPrihlásenie: ${email}\nHeslo: ${password}`;
+            showToast('Inštruktor bol pridaný.');
+            renderInstructorsAdmin();
+        }
+
+        async function resetInstructorPassword(email) {
+            const r = window.CloudSync ? await window.CloudSync.sendReset(email) : { ok: false };
+            showToast(r.ok ? 'Odkaz na nastavenie hesla bol odoslaný e-mailom.' : 'E-mail sa nepodarilo odoslať.');
+        }
+
+        function deleteInstructor(id) {
+            if (!confirm('Odstrániť inštruktora? Jeho žiaci a termíny zostanú a uvidíte ich vy.')) return;
+            window.CloudSync.deleteInstructor(id);
+            showToast('Inštruktor bol odstránený (prístup zrušený).');
         }
 
         function showQrModal() {
@@ -1588,14 +1863,17 @@
             appContainer.classList.remove('hidden');
 
             const isAdmin = currentUser.role === 'admin';
+            const isOwner = isAdmin && currentUser.isOwner !== false;
+            if (isAdmin) renderQuickActions();
+            if (isOwner) { renderInstructorsAdmin(); renderOwnerExtras(); }
             const viewingAsStudentId = isAdmin ? adminPreviewStudentId : currentUser.studentId;
 
             // Prvky pre Admina v hornej lište a avatar menu
             document.getElementById('adminPreviewSwitcher').classList.toggle('hidden', !isAdmin);
-            document.getElementById('adminSettingsBtn').classList.toggle('hidden', !isAdmin);
-            document.getElementById('mobileAdminSettingsMenuItem').classList.toggle('hidden', !isAdmin);
+            document.getElementById('adminSettingsBtn').classList.toggle('hidden', !isOwner);
+            document.getElementById('mobileAdminSettingsMenuItem').classList.toggle('hidden', !isOwner);
             const avatarAdminItem = document.getElementById('avatarAdminSettingsItem');
-            if (avatarAdminItem) avatarAdminItem.classList.toggle('hidden', !isAdmin);
+            if (avatarAdminItem) avatarAdminItem.classList.toggle('hidden', !isOwner);
 
             // Naplnenie iniciálok prihláseného používateľa v pravom hornom rohu (skutočný účet)
             let loggedName = appState.admin.name;
@@ -1898,15 +2176,24 @@
                 return;
             }
 
+            if (!document.getElementById('studentsLegend')) {
+                const lg = document.createElement('div');
+                lg.id = 'studentsLegend';
+                lg.className = 'flex flex-wrap gap-3 text-[11px] text-stone-500 dark:text-stone-400 mb-2';
+                lg.innerHTML = '<span><b class="text-emerald-600">●</b> hodiny splnené</span><span><b class="text-amber-500">●</b> dlho nejazdil</span><span><b class="text-red-500">●</b> lekárska neplatná</span><span><b class="text-violet-500">●</b> kurz neuhradený</span><span><b class="text-teal-600">●</b> v poriadku</span>';
+                grid.parentElement.insertBefore(lg, grid);
+            }
             grid.innerHTML = filtered.map(st => {
                 const pct = Math.min(100, Math.round((st.completedVh / st.targetVh) * 100));
+                const sit = studentSituation(st);
                 return `
-                <div class="bg-white dark:bg-stone-900 rounded-3xl border border-stone-200/80 dark:border-stone-800 p-5 shadow-sm flex flex-col justify-between space-y-4 hover:border-teal-300 dark:hover:border-teal-700 transition">
+                <div class="bg-white dark:bg-stone-900 rounded-3xl border border-stone-200/80 border-l-4 ${sit.border} dark:border-stone-800 p-5 shadow-sm flex flex-col justify-between space-y-4 hover:border-teal-300 dark:hover:border-teal-700 transition">
                     <div class="space-y-3">
                         <div class="flex items-start justify-between gap-2">
                             <div>
                                 <h4 class="font-extrabold text-stone-900 dark:text-stone-100 text-base">${escapeHtml(st.name)}</h4>
                                 <p class="text-xs text-stone-500 dark:text-stone-400 truncate">${escapeHtml(st.email)}</p>
+                                ${sit.pill}
                             </div>
                             <a href="tel:${escapeHtml(sanitizePhoneForTel(st.phone))}" title="Zavolať žiakovi (${escapeHtml(st.phone)})" class="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 transition shrink-0">
                                 <i data-lucide="phone-call" class="w-4 h-4"></i>
@@ -1944,6 +2231,7 @@
                         <button onclick="openStudentDetail(${jsArg(st.id)})" class="flex-1 py-2 bg-stone-100 dark:bg-stone-800 hover:bg-teal-700 dark:hover:bg-teal-700 hover:text-white text-stone-800 dark:text-stone-100 text-xs font-bold rounded-xl transition">
                             Karta žiaka & PDF
                         </button>
+                        <button onclick="openStudentExtras(${jsArg(st.id)})" title="Postup kurzu a súkromné poznámky" class="p-2 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 rounded-xl transition"><i data-lucide="list-checks" class="w-4 h-4"></i></button>
                         <button onclick="copyCredentialsById(${jsArg(st.id)})" title="Kopírovať prihlasovací e-mail a heslo" class="p-2 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/60 text-teal-800 dark:text-teal-300 rounded-xl border border-teal-200 dark:border-teal-800 transition">
                             <i data-lucide="key-round" class="w-4 h-4"></i>
                         </button>
@@ -2113,12 +2401,13 @@
         function renderStudentPortal(st) {
             document.getElementById('stPortalName').textContent = st.name;
             document.getElementById('stPortalEmail').textContent = `${st.email} • ${st.phone}`;
-            document.getElementById('stInstructorNameBtn').textContent = appState.admin.name;
-            document.getElementById('stCallInstructorBtn').href = `tel:${sanitizePhoneForTel(appState.admin.phone)}`;
+            const myIns = (appState.instructors || []).find(i => i.id === st.instructorId);
+            document.getElementById('stInstructorNameBtn').textContent = myIns ? myIns.name : appState.admin.name;
+            document.getElementById('stCallInstructorBtn').href = `tel:${sanitizePhoneForTel(myIns ? myIns.phone : appState.admin.phone)}`;
             document.getElementById('stPortalNote').textContent = st.note || 'Zatiaľ bez poznámky od inštruktora.';
 
             const pct = Math.min(100, Math.round((st.completedVh / st.targetVh) * 100));
-            document.getElementById('stPortalStats').innerHTML = nextSessionBanner(st) + `
+            document.getElementById('stPortalStats').innerHTML = nextSessionBanner(st) + courseProgressHtml(st) + `
                 <div class="bg-white dark:bg-stone-900 p-4 rounded-2xl border border-stone-200/80 dark:border-stone-800 shadow-sm">
                     <span class="text-xs text-stone-500 dark:text-stone-400 font-semibold">Odjazdené hodiny (1 VH = 45 min)</span>
                     <p class="text-xl font-extrabold text-teal-800 dark:text-teal-300 mt-1">${Number(st.completedVh) || 0} / ${Number(st.targetVh) || 0} VH (${pct}%)</p>
@@ -2221,6 +2510,7 @@
             const sel = document.getElementById('sessionAssignStudentSelect');
             sel.innerHTML = '<option value="">-- Nechať voľné (žiaci sa prihlásia sami) --</option>' +
                 appState.students.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`).join('');
+            setupSubstituteSelect(sel);
 
             openModal('newSessionModal');
         }
@@ -2236,10 +2526,15 @@
             const location = document.getElementById('sessionLocationInput').value.trim();
             const assignStudentId = document.getElementById('sessionAssignStudentSelect').value;
 
+            const subSel = document.getElementById('sessionSubstituteSelect');
+            const subId = subSel ? subSel.value : '';
+            const subName = subId ? ((subSel.options[subSel.selectedIndex] || {}).text || '') : '';
             const newSession = {
                 id: 's' + Date.now(),
                 type,
-                title,
+                title: subId ? `${title} (zastupuje: ${subName})` : title,
+                substituteId: subId,
+                substituteName: subName,
                 date,
                 time,
                 vh,
@@ -2247,6 +2542,7 @@
                 location,
                 bookedStudents: assignStudentId ? [assignStudentId] : [],
                 status: 'scheduled',
+                instructorId: myInstructorId(),
                 createdAt: Date.now()
             };
 
@@ -2340,6 +2636,7 @@
 
             const newSt = {
                 id: acc.uid,
+                instructorId: myInstructorId(),
                 name,
                 email,
                 phone,
@@ -2363,8 +2660,16 @@
             const inviteUrl = buildStudentInviteUrl(email);
             const urlLine = inviteUrl ? `Odkaz na prihlásenie: ${inviteUrl}\n` : '';
             const credsText = `Prístup do Autoškola Pro:\n${urlLine}E-mail: ${email}\nHeslo: ${password}`;
+            window.__lastCreds = window.__lastCreds || {};
+            window.__lastCreds[newSt.id] = credsText;
             copyTextToClipboard(credsText);
-            showToast(`Žiak pridaný! Heslo (${password}) bolo skopírované do schránky.`);
+            showToast(`Žiak pridaný! Heslo (${password}) bolo skopírované. Odošlite ho cez WhatsApp alebo SMS.`);
+            try { shareCredentials(credsText); } catch (err) { /* nič */ }
+        }
+
+        function shareCredentials(text) {
+            if (navigator.share) { navigator.share({ text }).catch(() => {}); return; }
+            window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
         }
 
         function copyCredentialsById(stId) {
@@ -2372,7 +2677,9 @@
             if (!st) return;
             const inviteUrl = buildStudentInviteUrl(st.email);
             const urlLine = inviteUrl ? `Odkaz na prihlásenie: ${inviteUrl}\n` : '';
-            copyTextToClipboard(`Prístup do Autoškola Pro:\n${urlLine}E-mail: ${st.email}\nHeslo: zadané pri vytvorení (nové cez Obnoviť heslo)`);
+            const txt = (window.__lastCreds && window.__lastCreds[stId]) || `Prístup do Autoškola Pro:\n${urlLine}E-mail: ${st.email}\nHeslo: zadané pri vytvorení (nové cez Obnoviť heslo)`;
+            copyTextToClipboard(txt);
+            shareCredentials(txt);
             showToast(`Prihlasovacie údaje pre ${st.name} skopírované.`);
         }
 
@@ -2594,6 +2901,7 @@
         }
 
         function backupAndOpenGoogleDrive() {
+            try { localStorage.setItem('lastBackupAt', String(Date.now())); } catch (e) { /* nič */ }
             const dataStr = JSON.stringify(appState, null, 2);
             const blob = new Blob([dataStr], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
@@ -2821,6 +3129,7 @@
                 const previousKnown = localKnownVersion;
                 if (cfg.admin) appState.admin = { ...appState.admin, ...cfg.admin };
                 if (Array.isArray(cfg.vehicles)) appState.vehicles = cfg.vehicles;
+                if (Array.isArray(cfg.courseSteps) && cfg.courseSteps.length) appState.courseSteps = cfg.courseSteps;
                 if (cfg.appVersion) appState.appVersion = cfg.appVersion;
 
                 if (previousKnown === null) {
@@ -2834,6 +3143,15 @@
             },
             onStudents(students) {
                 appState.students = students.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+                saveState();
+                renderAppShell();
+            },
+            onNotes(list) {
+                appState.notes = Object.fromEntries(list.map(n => [n.id, n]));
+                saveState();
+            },
+            onInstructors(list) {
+                appState.instructors = list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
                 saveState();
                 renderAppShell();
             },
@@ -2859,17 +3177,20 @@
                     renderAdminFeedbacks();
                 }
             },
-            onSignedIn(user, isAdmin) {
+            onSignedIn(user, role) {
                 adminPreviewStudentId = null;
-                saveAuthUser(isAdmin ? { role: 'admin' } : { role: 'student', studentId: user.uid });
+                saveAuthUser(role === 'student'
+                    ? { role: 'student', studentId: user.uid }
+                    : { role: 'admin', isOwner: role === 'owner', instructorId: role === 'owner' ? 'owner' : user.uid });
                 renderAppShell();
-                showToast(isAdmin ? `Vitajte späť, ${appState.admin.name}!` : 'Prihlásenie úspešné.');
+                showToast(role === 'student' ? 'Prihlásenie úspešné.' : `Vitajte späť, ${role === 'owner' ? appState.admin.name : 'inštruktor'}!`);
             },
             onSignedOut() {
                 saveAuthUser(null);
                 appState.students = [];
                 appState.sessions = [];
                 appState.feedbacks = [];
+                appState.notes = {};
                 renderAppShell();
             },
             onError(msg) {
@@ -2929,7 +3250,9 @@
             deleteDoc,
             onSnapshot,
             collection,
-            runTransaction
+            runTransaction,
+            query,
+            where
         } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const FIREBASE_CONFIG = {
@@ -2942,6 +3265,7 @@
         };
         const ADMIN_EMAIL = 'larom.instruktor@gmail.com';
         function cleanAdmin(a) { const { password, ...rest } = a || {}; return rest; }
+        let currentRole = null;
         let db = null;
         let auth = null;
         let fbUser = null;
@@ -2951,6 +3275,17 @@
         function publicCol(name) { return collection(db, name); }
 
         function publicDoc(colName, docId) { return doc(db, colName, docId); }
+
+        async function migrateOwnerData() {
+            try {
+                for (const c of ['sessions', 'students']) {
+                    const snap = await getDocs(publicCol(c));
+                    for (const d of snap.docs) {
+                        if (!d.data().instructorId) await setDoc(d.ref, { instructorId: 'owner' }, { merge: true });
+                    }
+                }
+            } catch (e) { console.warn('Migrácia dát zlyhala', e); }
+        }
 
         async function seedIfEmpty(defaults) {
             const cfgRef = publicDoc('config', 'main');
@@ -2985,15 +3320,35 @@
         }
         const toList = (snap) => snap.docs.map(d => ({ id: d.id, ...d.data() }));
 
-        function attachRealtimeListeners(isAdmin, uid) {
+        function attachRealtimeListeners(role, uid) {
             listen(publicDoc('config', 'main'), (snap) => { if (snap.exists()) callbacks?.onConfig(snap.data()); }, 'nastavenia', true);
-            listen(publicCol('sessions'), (snap) => callbacks?.onSessions(toList(snap)), 'rozvrh', true);
             listen(publicCol('changelog'), (snap) => callbacks?.onChangelog(toList(snap)), 'novinky', false);
-            if (isAdmin) {
+            if (role === 'owner') {
+                listen(publicCol('sessions'), (snap) => callbacks?.onSessions(toList(snap)), 'rozvrh', true);
                 listen(publicCol('students'), (snap) => callbacks?.onStudents(toList(snap)), 'žiaci', true);
+                listen(publicCol('instructors'), (snap) => callbacks?.onInstructors(toList(snap)), 'inštruktori', false);
+                listen(query(publicCol('studentNotes'), where('instructorId', '==', 'owner')), (snap) => callbacks?.onNotes(toList(snap)), 'poznámky', false);
                 listen(publicCol('feedbacks'), (snap) => callbacks?.onFeedbacks(toList(snap)), 'podnety', false);
+            } else if (role === 'instructor') {
+                let ownS = [], subS = [];
+                const pushS = () => callbacks?.onSessions([...ownS, ...subS.filter(x => !ownS.some(o => o.id === x.id))]);
+                listen(query(publicCol('sessions'), where('instructorId', '==', uid)), (snap) => { ownS = toList(snap); pushS(); }, 'rozvrh', true);
+                listen(query(publicCol('sessions'), where('substituteId', '==', uid)), (snap) => { subS = toList(snap); pushS(); }, 'zastupovanie', false);
+                listen(query(publicCol('students'), where('instructorId', '==', uid)), (snap) => callbacks?.onStudents(toList(snap)), 'žiaci', true);
+                listen(publicCol('instructors'), (snap) => callbacks?.onInstructors(toList(snap)), 'inštruktori', false);
+                listen(query(publicCol('studentNotes'), where('instructorId', '==', uid)), (snap) => callbacks?.onNotes(toList(snap)), 'poznámky', false);
             } else {
-                listen(publicDoc('students', uid), (snap) => callbacks?.onStudents(snap.exists() ? [{ id: snap.id, ...snap.data() }] : []), 'vaša karta', true);
+                let attachedFor = null;
+                listen(publicDoc('students', uid), (snap) => {
+                    const st = snap.exists() ? { id: snap.id, ...snap.data() } : null;
+                    callbacks?.onStudents(st ? [st] : []);
+                    const iid = st ? (st.instructorId || 'owner') : null;
+                    if (iid && iid !== attachedFor) {
+                        attachedFor = iid;
+                        listen(query(publicCol('sessions'), where('instructorId', '==', iid)), (s2) => callbacks?.onSessions(toList(s2)), 'rozvrh', true);
+                        if (iid !== 'owner') listen(publicDoc('instructors', iid), (s3) => callbacks?.onInstructors(s3.exists() ? [{ id: s3.id, ...s3.data() }] : []), 'inštruktor', false);
+                    }
+                }, 'vaša karta', true);
             }
         }
 
@@ -3010,11 +3365,15 @@
                     detachListeners();
                     fbUser = null;
                     if (!user) { callbacks?.onSignedOut(); callbacks?.onStatus('online'); return; }
-                    const isAdmin = (user.email || '').toLowerCase() === ADMIN_EMAIL;
+                    const email = (user.email || '').toLowerCase();
                     try {
-                        if (isAdmin) {
+                        let role = 'student';
+                        if (email === ADMIN_EMAIL) role = 'owner';
+                        else if ((await getDoc(publicDoc('instructors', user.uid))).exists()) role = 'instructor';
+                        if (role === 'owner') {
                             await seedIfEmpty(callbacks.getDefaultState());
-                        } else {
+                            await migrateOwnerData();
+                        } else if (role === 'student') {
                             const mine = await getDoc(publicDoc('students', user.uid));
                             if (!mine.exists()) {
                                 await signOut(auth);
@@ -3023,8 +3382,9 @@
                             }
                         }
                         fbUser = user;
-                        attachRealtimeListeners(isAdmin, user.uid);
-                        callbacks?.onSignedIn(user, isAdmin);
+                        currentRole = role;
+                        attachRealtimeListeners(role, user.uid);
+                        callbacks?.onSignedIn(user, role);
                         callbacks?.onStatus('online');
                     } catch (err) {
                         console.error('Dokončenie prihlásenia zlyhalo:', err);
@@ -3123,11 +3483,24 @@
                 }
             },
             saveConfig(state) {
+            if (currentRole === 'instructor') {
+                return guardWrite(() => setDoc(publicDoc('config', 'main'), { vehicles: state.vehicles || [] }, { merge: true }), 'Nepodarilo sa uložiť vozidlá.');
+            }
                 return guardWrite(() => setDoc(publicDoc('config', 'main'), {
                     appVersion: state.appVersion,
                     admin: cleanAdmin(state.admin),
-                    vehicles: state.vehicles || []
+                    vehicles: state.vehicles || [],
+                    courseSteps: state.courseSteps || []
                 }), 'Nepodarilo sa uložiť nastavenia do cloudu.');
+            },
+            saveNote(note) {
+                return guardWrite(() => setDoc(publicDoc('studentNotes', note.id), note), 'Nepodarilo sa uložiť poznámku.');
+            },
+            upsertInstructor(ins) {
+                return guardWrite(() => setDoc(publicDoc('instructors', ins.id), ins), 'Nepodarilo sa uložiť inštruktora.');
+            },
+            deleteInstructor(id) {
+                return guardWrite(() => deleteDoc(publicDoc('instructors', id)), 'Nepodarilo sa odstrániť inštruktora.');
             },
             upsertStudent(student) {
                 return guardWrite(() => setDoc(publicDoc('students', student.id), student), 'Nepodarilo sa uložiť kartu žiaka.');
