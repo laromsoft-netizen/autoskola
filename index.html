@@ -1114,7 +1114,7 @@
 
         // Hlavný stav aplikácie v pamäti (synchronizovaný s online databázou)
         let appState = getDefaultState();
-        const APP_VERSION = '2026-12-26g';
+        const APP_VERSION = '2026-12-26h';
         let currentUser = null; // { role: 'admin' | 'student', studentId?: string }
         let adminPreviewStudentId = null;
         let currentScheduleFilter = 'all';
@@ -2096,8 +2096,40 @@
             document.querySelectorAll('.nav-tab, .sched-filter').forEach(b => b.classList.toggle('is-active', b.classList.contains('bg-teal-700')));
         }
 
+        function showUpdateBanner() {
+            if (document.getElementById('updateBanner')) return;
+            const b = document.createElement('div');
+            b.id = 'updateBanner';
+            b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:10001;background:#047857;color:#fff;padding:10px 14px;display:flex;gap:10px;align-items:center;font:14px/1.3 system-ui,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.3)';
+            const t = document.createElement('span');
+            t.style.flex = '1';
+            t.textContent = 'Je dostupná nová verzia aplikácie.';
+            const btn = document.createElement('button');
+            btn.textContent = 'Obnoviť';
+            btn.style.cssText = 'background:#fff;color:#047857;border:0;border-radius:10px;padding:8px 14px;font-weight:700';
+            btn.onclick = () => location.reload();
+            b.append(t, btn);
+            document.body.appendChild(b);
+        }
+
+        async function checkForUpdate() {
+            try {
+                if (!/^https?:$/.test(location.protocol)) return;
+                const base = location.pathname.replace(/[^/]*$/, '');
+                const r = await fetch(base + 'index.html', { cache: 'no-store' });
+                const txt = await r.text();
+                const m = txt.match(/const APP_VERSION = '([^']+)'/);
+                if (m && m[1] !== APP_VERSION) showUpdateBanner();
+            } catch (e) { /* nič */ }
+        }
+
         function ensureVersionTag() {
             syncActiveHighlights();
+            if (!window.__updateTimer) {
+                window.__updateTimer = setInterval(checkForUpdate, 600000);
+                setTimeout(checkForUpdate, 4000);
+                document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkForUpdate(); });
+            }
             if (document.getElementById('appVersionTag')) return;
             const t = document.createElement('div');
             t.id = 'appVersionTag';
