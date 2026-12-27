@@ -357,9 +357,9 @@
                 <div>
                     <div class="flex items-center gap-2 flex-wrap">
                         <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">
-                            Vitajte späť, <span id="instructorNameDisplay">Roman</span>!
+                            Vitajte späť, <span id="instructorNameDisplay"></span>!
                         </h2>
-                        <button onclick="openModal('adminBackupModal')" title="Upraviť meno a telefón inštruktora" class="p-1.5 rounded-lg bg-white/15 hover:bg-white/25 transition">
+                        <button onclick="editProfile()" title="Upraviť meno a telefón inštruktora" class="p-1.5 rounded-lg bg-white/15 hover:bg-white/25 transition">
                             <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                         </button>
                     </div>
@@ -1114,7 +1114,7 @@
 
         // Hlavný stav aplikácie v pamäti (synchronizovaný s online databázou)
         let appState = getDefaultState();
-        const APP_VERSION = '2026-12-26i';
+        const APP_VERSION = '2026-12-26k';
         let currentUser = null; // { role: 'admin' | 'student', studentId?: string }
         let adminPreviewStudentId = null;
         let currentScheduleFilter = 'all';
@@ -1618,6 +1618,11 @@
             showToast('Termín bol upravený.');
         }
 
+        function editProfile() {
+            if (currentUser && currentUser.role === 'admin' && currentUser.isOwner === false) openMyProfile();
+            else openModal('adminBackupModal');
+        }
+
         function openMyProfile() {
             const p = currentProfile();
             const inp = 'w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl';
@@ -1906,6 +1911,10 @@
 
         // Modálne okná (otvorenie, zatvorenie a naplnenie aktuálnych údajov)
         function openModal(modalId) {
+            if (modalId === 'adminBackupModal' && currentUser && currentUser.role === 'admin' && currentUser.isOwner === false) {
+                openMyProfile();
+                return;
+            }
             const modal = document.getElementById(modalId);
             if (!modal) return;
 
@@ -2719,8 +2728,9 @@
             document.getElementById('stPortalName').textContent = st.name;
             document.getElementById('stPortalEmail').textContent = `${st.email} • ${st.phone}`;
             const myIns = (appState.instructors || []).find(i => i.id === st.instructorId);
-            document.getElementById('stInstructorNameBtn').textContent = myIns ? myIns.name : appState.admin.name;
-            document.getElementById('stCallInstructorBtn').href = `tel:${sanitizePhoneForTel(myIns ? myIns.phone : appState.admin.phone)}`;
+            const ownerStudent = !st.instructorId || st.instructorId === 'owner';
+            document.getElementById('stInstructorNameBtn').textContent = myIns ? myIns.name : (ownerStudent ? appState.admin.name : 'Váš inštruktor');
+            document.getElementById('stCallInstructorBtn').href = `tel:${sanitizePhoneForTel(myIns ? myIns.phone : (ownerStudent ? appState.admin.phone : ''))}`;
             document.getElementById('stPortalNote').textContent = st.note || 'Zatiaľ bez poznámky od inštruktora.';
 
             const pct = Math.min(100, Math.round((st.completedVh / st.targetVh) * 100));
@@ -3229,6 +3239,7 @@
         // Nastavenia Admina a Google Disk záloha
         async function saveAdminProfile(e) {
             e.preventDefault();
+            if (currentUser && currentUser.isOwner === false) { showToast('Tieto nastavenia môže meniť len majiteľ.'); return; }
             const newPass = document.getElementById('cfgAdminPassword').value.trim();
             if (newPass) {
                 if (newPass.length < 8) { showToast('Heslo musí mať aspoň 8 znakov.'); return; }
