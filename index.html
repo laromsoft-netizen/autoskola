@@ -74,6 +74,7 @@
         }
     </style>
     <style>
+        body { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
         .nav-tab.is-active, .sched-filter.is-active {
             background: #0f766e !important;
             color: #ffffff !important;
@@ -1114,7 +1115,7 @@
 
         // Hlavný stav aplikácie v pamäti (synchronizovaný s online databázou)
         let appState = getDefaultState();
-        const APP_VERSION = '2026-12-26n';
+        const APP_VERSION = '2026-12-26o';
         let currentUser = null; // { role: 'admin' | 'student', studentId?: string }
         let adminPreviewStudentId = null;
         let currentScheduleFilter = 'all';
@@ -1398,12 +1399,19 @@
 
         function openCourseMapEditor() {
             if (currentUser && currentUser.isOwner === false) return;
-            const row = (id, title) => `<div class="flex gap-2 mb-2" data-step-id="${escapeHtml(id)}"><input class="stepTitle flex-1 px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl" value="${escapeHtml(title)}"><button type="button" onclick="this.parentElement.remove()" class="px-3 text-red-600 font-bold" aria-label="Odstrániť">✕</button></div>`;
+            const row = (id, title) => `<div class="flex gap-1 mb-2 items-center" data-step-id="${escapeHtml(id)}"><button type="button" onclick="moveStepRow(this, -1)" class="px-2 py-2 text-stone-500 dark:text-stone-300 font-bold" aria-label="Posunúť vyššie">▲</button><button type="button" onclick="moveStepRow(this, 1)" class="px-2 py-2 text-stone-500 dark:text-stone-300 font-bold" aria-label="Posunúť nižšie">▼</button><input class="stepTitle flex-1 px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl" value="${escapeHtml(title)}"><button type="button" onclick="this.parentElement.remove()" class="px-3 text-red-600 font-bold" aria-label="Odstrániť">✕</button></div>`;
             showSheet('Mapa kurzu – kroky', `
-                <p class="text-xs text-stone-500 dark:text-stone-400 mb-3">Upravte kroky podľa vášho výcviku. Rozsah a obsah výcviku určujú právne predpisy, preto mapu porovnajte s aktuálnym znením vyhlášky.</p>
+                <p class="text-xs text-stone-500 dark:text-stone-400 mb-3">Upravte kroky podľa vášho výcviku a šípkami ▲ ▼ meňte ich poradie. Rozsah a obsah výcviku určujú právne predpisy, preto mapu porovnajte s aktuálnym znením vyhlášky.</p>
                 <div id="courseStepRows">${getCourseSteps().map(x => row(x.id, x.title)).join('')}</div>
                 <button type="button" onclick="document.getElementById('courseStepRows').insertAdjacentHTML('beforeend', this.dataset.row)" data-row="${escapeHtml(row('', ''))}" class="px-3 py-2 text-xs font-bold bg-stone-100 dark:bg-stone-800 rounded-xl">+ Pridať krok</button>
                 <button type="button" onclick="saveCourseSteps()" class="ml-2 px-4 py-2 text-xs font-bold bg-teal-700 hover:bg-teal-800 text-white rounded-xl">Uložiť mapu</button>`);
+        }
+
+        function moveStepRow(btn, dir) {
+            const row = btn.parentElement;
+            const parent = row.parentElement;
+            if (dir < 0 && row.previousElementSibling) parent.insertBefore(row, row.previousElementSibling);
+            else if (dir > 0 && row.nextElementSibling) parent.insertBefore(row.nextElementSibling, row);
         }
 
         function saveCourseSteps() {
