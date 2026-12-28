@@ -372,10 +372,10 @@
                     <button onclick="openNewSessionModal('drive')" class="bg-white text-teal-900 hover:bg-teal-50 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-sm transition flex items-center gap-2">
                         <i data-lucide="plus-circle" class="w-4 h-4 text-teal-600"></i> Vypísať jazdu
                     </button>
-                    <button onclick="openNewSessionModal('theory')" class="bg-teal-900/50 hover:bg-teal-900/70 text-white border border-white/20 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition flex items-center gap-2">
+                    <button onclick="openNewSessionModal('theory')" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-sm transition flex items-center gap-2">
                         <i data-lucide="book-open" class="w-4 h-4"></i> Vypísať teóriu
                     </button>
-                    <button onclick="openModal('addStudentModal')" class="bg-emerald-500 hover:bg-emerald-400 text-stone-950 font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-sm transition flex items-center gap-2">
+                    <button onclick="openModal('addStudentModal')" class="bg-stone-900/60 hover:bg-stone-900/80 text-white border border-white/20 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-sm transition flex items-center gap-2">
                         <i data-lucide="user-plus" class="w-4 h-4"></i> Pridať žiaka
                     </button>
                 </div>
@@ -444,7 +444,7 @@
                         <button onclick="openNewSessionModal('drive')" class="px-3 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold flex items-center gap-1.5">
                             <i data-lucide="plus" class="w-3.5 h-3.5"></i> Nová jazda
                         </button>
-                        <button onclick="openNewSessionModal('theory')" class="px-3 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold flex items-center gap-1.5">
+                        <button onclick="openNewSessionModal('theory')" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5">
                             <i data-lucide="plus" class="w-3.5 h-3.5"></i> Nová teória
                         </button>
                     </div>
@@ -1114,7 +1114,7 @@
 
         // Hlavný stav aplikácie v pamäti (synchronizovaný s online databázou)
         let appState = getDefaultState();
-        const APP_VERSION = '2026-12-26m';
+        const APP_VERSION = '2026-12-26n';
         let currentUser = null; // { role: 'admin' | 'student', studentId?: string }
         let adminPreviewStudentId = null;
         let currentScheduleFilter = 'all';
@@ -1179,7 +1179,7 @@
             const noShows = inMonth.reduce((a, s) => a + (s.noShow || []).length, 0);
             const card = (label, value, cls) => `<div class="bg-white dark:bg-stone-900 p-4 rounded-2xl border border-stone-200/80 dark:border-stone-800 shadow-sm"><span class="text-xs font-semibold text-stone-500 dark:text-stone-400">${label}</span><p class="text-2xl font-extrabold ${cls} mt-1">${value}</p></div>`;
             let html = card('Odjazdené VH (tento mesiac)', driveVh, 'text-teal-700 dark:text-teal-400')
-                + card('Odučená teória (tento mesiac)', theory, 'text-orange-600 dark:text-orange-400')
+                + card('Odučená teória (tento mesiac)', theory, 'text-indigo-600 dark:text-indigo-400')
                 + card('Neprišli (tento mesiac)', noShows, 'text-red-600 dark:text-red-400');
             (appState.vehicles || []).forEach(v => {
                 const stk = stkDaysLeft(v.stkDate);
@@ -1363,7 +1363,7 @@
             const n = steps.filter(x => done[x.id]).length;
             const pct = steps.length ? Math.round(n / steps.length * 100) : 0;
             const note = (appState.notes || {})[`${myInstructorId()}_${stId}`];
-            const tabBtn = (id, label) => `<button type="button" onclick="openStudentExtras(${jsArg(stId)}, '${id}')" class="flex-1 py-2 text-xs font-bold rounded-xl ${tab === id ? 'bg-teal-700 text-white' : 'bg-stone-100 dark:bg-stone-800'}">${label}</button>`;
+            const tabBtn = (id, label) => `<button type="button" onclick="openStudentExtras(${jsArg(stId)}, '${id}')" class="flex-1 py-2 text-xs font-bold rounded-xl ${tab === id ? 'bg-stone-800 text-white dark:bg-stone-200 dark:text-stone-900' : 'bg-stone-100 dark:bg-stone-800'}">${label}</button>`;
             const body = tab === 'steps'
                 ? `<div class="text-xs font-bold mb-1">${n} / ${steps.length} krokov (${pct}%)</div>
                    <div class="h-2 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden mb-3"><div class="h-full bg-emerald-500" style="width:${pct}%"></div></div>
@@ -1670,6 +1670,8 @@
                 ${p('Chyba siete: skontrolujte internet, skúste mobilné dáta namiesto Wi-Fi a vypnite VPN a blokovanie reklám.')}
                 ${p('Nesprávne heslo: požiadajte inštruktora o <b>Obnoviť heslo</b>, príde vám e-mail s odkazom.')}
                 ${p('<b>iPhone:</b> nepoužívajte Súkromný režim v Safari, v ňom sa prihlásenie neukladá. Ak sa aplikácia po prihlásení vráti na prihlásenie, vymažte údaje stránky (Nastavenia → Safari → Rozšírené → Údaje webových stránok) a otvorte ju znova. Na prihlasovacej obrazovke dole je číslo verzie.')}
+                ${h('Farby v aplikácii')}
+                ${p('<b>Tyrkysová</b> = jazda, <b>indigová (modrofialová)</b> = teória, <b>zelená</b> = hotovo alebo v poriadku, <b>oranžová</b> = treba riešiť, <b>červená</b> = problém alebo obsadené.')}
                 ${h('Žiak: jazdy a teória')}
                 ${p('Voľné termíny nájdete v knižke. Na termín sa prihlásite jedným ťuknutím. Odhlásiť sa dá najneskôr 24 hodín vopred. Pri obsadenom termíne (červené <b>OBSADENÉ</b>) sa môžete pridať na čakaciu listinu.')}
                 ${p('Postup v kurze a kalendár vidíte priamo v knižke. Jazdu si môžete uložiť do kalendára v telefóne.')}
@@ -2711,7 +2713,7 @@
                         <p class="text-xs text-stone-500 dark:text-stone-400 italic line-clamp-2">"${escapeHtml(st.note || 'Bez poznámky')}"</p>
                     </div>
 
-                    <button onclick="openStudentExtras(${jsArg(st.id)})" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl shadow-sm flex items-center justify-center gap-2"><i data-lucide="list-checks" class="w-4 h-4"></i> Postup kurzu a poznámky</button>
+                    <button onclick="openStudentExtras(${jsArg(st.id)})" class="w-full py-2.5 bg-stone-700 hover:bg-stone-800 dark:bg-stone-600 dark:hover:bg-stone-500 text-white text-sm font-bold rounded-xl shadow-sm flex items-center justify-center gap-2"><i data-lucide="list-checks" class="w-4 h-4"></i> Postup kurzu a poznámky</button>
                     <div class="pt-3 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between gap-2">
                         <button onclick="openStudentDetail(${jsArg(st.id)})" class="flex-1 py-2 bg-stone-100 dark:bg-stone-800 hover:bg-teal-700 dark:hover:bg-teal-700 hover:text-white text-stone-800 dark:text-stone-100 text-xs font-bold rounded-xl transition">
                             Karta žiaka & PDF
