@@ -1114,7 +1114,7 @@
 
         // Hlavný stav aplikácie v pamäti (synchronizovaný s online databázou)
         let appState = getDefaultState();
-        const APP_VERSION = '2026-12-26k';
+        const APP_VERSION = '2026-12-26l';
         let currentUser = null; // { role: 'admin' | 'student', studentId?: string }
         let adminPreviewStudentId = null;
         let currentScheduleFilter = 'all';
@@ -1500,6 +1500,153 @@
             box.innerHTML = `<details ${wasOpen ? 'open' : ''} class="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200/80 dark:border-stone-800 shadow-sm"><summary class="px-4 py-3 text-xs font-extrabold cursor-pointer">Kalendár mesiaca</summary>${inner}</details>`;
         }
 
+        function shortName(n) {
+            const p = String(n || '').trim().split(/\s+/);
+            return p.length > 1 ? `${p[0]} ${p[p.length - 1].charAt(0)}.` : (p[0] || 'Žiak');
+        }
+
+        function chatMyId() {
+            return (window.CloudSync && window.CloudSync.uid) ? window.CloudSync.uid() : '';
+        }
+
+        function chatGroupsForUser() {
+            if (!currentUser) return [];
+            if (currentUser.role === 'student') {
+                const st = appState.students.find(x => x.id === currentUser.studentId);
+                if (!st) return [];
+                const gid = st.instructorId || 'owner';
+                const ins = (appState.instructors || []).find(i => i.id === gid);
+                return [{ id: gid, name: gid === 'owner' ? (appState.admin.name || 'Inštruktor') : (ins ? ins.name : 'Váš inštruktor') }];
+            }
+            if (currentUser.isOwner === false) return [{ id: currentUser.instructorId, name: currentProfile().name }];
+            return [{ id: 'owner', name: appState.admin.name || 'Majiteľ' }, ...(appState.instructors || []).map(i => ({ id: i.id, name: i.name }))];
+        }
+
+        function chatSeenKey(g) { return 'chatSeen_' + chatMyId() + '_' + g; }
+
+        function chatUnread() {
+            const me = chatMyId();
+            let n = 0;
+            chatGroupsForUser().forEach(g => {
+                let seen = 0;
+                try { seen = Number(localStorage.getItem(chatSeenKey(g.id)) || 0); } catch (e) { /* nič */ }
+                n += (appState.messages || []).filter(m => m.groupId === g.id && m.authorId !== me && m.createdAt > seen).length;
+            });
+            return n;
+        }
+
+        let chatGroup = null;
+
+        function updateChatFab() {
+            let fab = document.getElementById('chatFab');
+            if (!currentUser || !chatGroupsForUser().length) { if (fab) fab.remove(); return; }
+            if (!fab) {
+                fab = document.createElement('button');
+                fab.id = 'chatFab';
+                fab.type = 'button';
+                fab.setAttribute('aria-label', 'Chat');
+                fab.style.cssText = 'position:fixed;right:16px;bottom:56px;z-index:9000;width:56px;height:56px;border-radius:9999px;background:#0f766e;color:#fff;border:0;box-shadow:0 6px 18px rgba(0,0,0,.35);font-size:24px;display:flex;align-items:center;justify-content:center';
+                fab.onclick = () => openChat();
+                document.body.appendChild(fab);
+            }
+            const n = chatUnread();
+            fab.innerHTML = '💬' + (n ? `<span style="position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:#dc2626;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 5px">${n > 99 ? '99+' : n}</span>` : '');
+        }
+
+        function markChatSeen() {
+            if (!chatGroup) return;
+            try { localStorage.setItem(chatSeenKey(chatGroup), String(Date.now())); } catch (e) { /* nič */ }
+            updateChatFab();
+        }
+
+        function openChat(gid) {
+            const groups = chatGroupsForUser();
+            if (!groups.length) { showToast('Chat zatiaľ nie je dostupný.'); return; }
+            chatGroup = gid || ((chatGroup && groups.find(g => g.id === chatGroup)) ? chatGroup : groups[0].id);
+            const old = document.getElementById('chatOverlay');
+            if (old) old.remove();
+            const ov = document.createElement('div');
+            ov.id = 'chatOverlay';
+            ov.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center';
+            const inp = 'w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl';
+            ov.innerHTML = `<div class="w-full max-w-lg flex flex-col rounded-t-3xl bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-2xl" style="height:88vh">
+                <div class="flex items-center justify-between px-4 py-3 border-b border-stone-200 dark:border-stone-800">
+                    <div class="min-w-0"><p class="font-extrabold text-sm">Chat skupiny</p>${groups.length > 1 ? '<select id="chatGroupSel" class="mt-1 text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-lg px-2 py-1"></select>' : `<p class="text-xs text-stone-500 dark:text-stone-400 truncate">${escapeHtml(groups[0].name)}</p>`}</div>
+                    <button type="button" onclick="closeChat()" class="px-3 py-1 text-lg font-bold" aria-label="Zavrieť">✕</button>
+                </div>
+                <div id="chatList" class="flex-1 overflow-y-auto px-3 py-3 space-y-3"></div>
+                <div class="p-3 border-t border-stone-200 dark:border-stone-800 flex gap-2">
+                    <input id="chatInput" maxlength="1000" placeholder="Napíšte správu…" class="${inp}">
+                    <button type="button" onclick="sendChatMessage()" class="px-4 text-sm font-bold bg-teal-700 hover:bg-teal-800 text-white rounded-xl">Odoslať</button>
+                </div>
+            </div>`;
+            ov.addEventListener('click', (e) => { if (e.target === ov) closeChat(); });
+            document.body.appendChild(ov);
+            const sel = document.getElementById('chatGroupSel');
+            if (sel) {
+                sel.innerHTML = groups.map(g => `<option value="${escapeHtml(g.id)}">${escapeHtml(g.name)}</option>`).join('');
+                sel.value = chatGroup;
+                sel.onchange = () => { chatGroup = sel.value; renderChatList(); };
+            }
+            document.getElementById('chatInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendChatMessage(); } });
+            renderChatList();
+        }
+
+        function closeChat() {
+            const o = document.getElementById('chatOverlay');
+            if (o) o.remove();
+            updateChatFab();
+        }
+
+        function renderChatList() {
+            const list = document.getElementById('chatList');
+            if (!list || !currentUser) return;
+            const me = chatMyId();
+            const msgs = (appState.messages || []).filter(m => m.groupId === chatGroup).sort((a, b) => a.createdAt - b.createdAt).slice(-150);
+            const canMod = currentUser.role === 'admin' && (currentUser.isOwner !== false || chatGroup === currentUser.instructorId);
+            list.innerHTML = msgs.length ? msgs.map(m => {
+                const mine = m.authorId === me;
+                const d = new Date(m.createdAt);
+                const t = `${d.getDate()}. ${d.getMonth() + 1}. ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+                return `<div class="flex flex-col ${mine ? 'items-end' : 'items-start'}">
+                    <span class="text-[11px] text-stone-500 dark:text-stone-400 px-1">${mine ? 'Ja' : escapeHtml(m.authorName)}${m.authorRole === 'student' ? '' : ' (inštruktor)'} · ${t}</span>
+                    <div class="max-w-[85%] px-3 py-2 rounded-2xl text-sm whitespace-pre-wrap break-words ${mine ? 'bg-teal-700 text-white' : 'bg-stone-100 dark:bg-stone-800'}">${escapeHtml(m.text)}</div>
+                    ${(mine || canMod) ? `<button type="button" onclick="deleteChatMessage(${jsArg(m.id)})" class="text-[10px] text-stone-400 underline px-1">Zmazať</button>` : ''}
+                </div>`;
+            }).join('') : '<p class="text-sm text-stone-500 dark:text-stone-400 text-center py-8">Zatiaľ žiadne správy. Napíšte prvú.</p>';
+            list.scrollTop = list.scrollHeight;
+            markChatSeen();
+        }
+
+        async function sendChatMessage() {
+            const inp = document.getElementById('chatInput');
+            const text = inp.value.trim();
+            if (!text) return;
+            if (!window.CloudSync || !window.CloudSync.isOnline()) { showToast('Bez pripojenia sa správa nedá odoslať.'); return; }
+            const isStudent = currentUser.role === 'student';
+            const who = isStudent ? (appState.students.find(x => x.id === currentUser.studentId) || {}) : currentProfile();
+            const msg = {
+                id: String(Date.now()).padStart(15, '0') + Math.random().toString(36).slice(2, 6),
+                groupId: chatGroup,
+                authorId: chatMyId(),
+                authorName: shortName(who.name || 'Žiak'),
+                authorRole: isStudent ? 'student' : 'instructor',
+                text: text.slice(0, 1000),
+                createdAt: Date.now()
+            };
+            inp.value = '';
+            appState.messages = [...(appState.messages || []), msg];
+            renderChatList();
+            const r = await window.CloudSync.sendMessage(msg);
+            if (r === false) showToast('Správu sa nepodarilo odoslať.');
+        }
+
+        function deleteChatMessage(id) {
+            appState.messages = (appState.messages || []).filter(m => m.id !== id);
+            renderChatList();
+            if (window.CloudSync) window.CloudSync.deleteMessage(id);
+        }
+
         function showHelp() {
             const isAdmin = currentUser && currentUser.role === 'admin';
             const h = (t) => `<p class="text-sm font-extrabold mt-4 mb-1">${t}</p>`;
@@ -1517,6 +1664,7 @@
                 ${h('Žiak: jazdy a teória')}
                 ${p('Voľné termíny nájdete v knižke. Na termín sa prihlásite jedným ťuknutím. Odhlásiť sa dá najneskôr 24 hodín vopred. Pri obsadenom termíne (červené <b>OBSADENÉ</b>) sa môžete pridať na čakaciu listinu.')}
                 ${p('Postup v kurze a kalendár vidíte priamo v knižke. Jazdu si môžete uložiť do kalendára v telefóne.')}
+                ${p('<b>Chat:</b> tlačidlo 💬 vpravo dole otvorí chat skupiny inštruktora a jeho žiakov. Všetci v skupine vidia správy a mená. Nepíšte tam osobné údaje.')}
                 ${p('Verzia aplikácie: <b>' + APP_VERSION + '</b>')}
                 ${isAdmin ? `
                 ${h('Inštruktor: každodenná práca')}
@@ -2143,6 +2291,7 @@
 
         function ensureVersionTag() {
             syncActiveHighlights();
+            updateChatFab();
             if (!window.__updateTimer) {
                 window.__updateTimer = setInterval(checkForUpdate, 600000);
                 setTimeout(checkForUpdate, 4000);
@@ -3504,6 +3653,21 @@
                 saveState();
                 renderAppShell();
             },
+            onMessages(list) {
+                const prevIds = new Set((appState.messages || []).map(m => m.id));
+                const initial = !window.__chatLoaded;
+                window.__chatLoaded = true;
+                appState.messages = list;
+                const me = chatMyId();
+                if (!initial && !document.getElementById('chatOverlay')) {
+                    list.filter(m => !prevIds.has(m.id) && m.authorId !== me).forEach(m => {
+                        showToast(`Chat – ${m.authorName}: ${String(m.text).slice(0, 60)}`);
+                        if (navigator.vibrate) navigator.vibrate(120);
+                    });
+                }
+                renderChatList();
+                updateChatFab();
+            },
             onNotes(list) {
                 appState.notes = Object.fromEntries(list.map(n => [n.id, n]));
                 saveState();
@@ -3566,6 +3730,9 @@
                 appState.sessions = [];
                 appState.feedbacks = [];
                 appState.notes = {};
+                appState.messages = [];
+                window.__chatLoaded = false;
+                closeChat();
                 renderAppShell();
             },
             onError(msg) {
@@ -3703,6 +3870,7 @@
                 listen(publicCol('students'), (snap) => callbacks?.onStudents(toList(snap)), 'žiaci', true);
                 listen(publicCol('instructors'), (snap) => callbacks?.onInstructors(toList(snap)), 'inštruktori', false);
                 listen(query(publicCol('studentNotes'), where('instructorId', '==', 'owner')), (snap) => callbacks?.onNotes(toList(snap)), 'poznámky', false);
+                listen(publicCol('messages'), (snap) => callbacks?.onMessages(toList(snap)), 'chat', false);
                 listen(publicCol('feedbacks'), (snap) => callbacks?.onFeedbacks(toList(snap)), 'podnety', false);
             } else if (role === 'instructor') {
                 let ownS = [], subS = [];
@@ -3711,6 +3879,7 @@
                 listen(query(publicCol('sessions'), where('substituteId', '==', uid)), (snap) => { subS = toList(snap); pushS(); }, 'zastupovanie', false);
                 listen(query(publicCol('students'), where('instructorId', '==', uid)), (snap) => callbacks?.onStudents(toList(snap)), 'žiaci', true);
                 listen(publicCol('instructors'), (snap) => callbacks?.onInstructors(toList(snap)), 'inštruktori', false);
+                listen(query(publicCol('messages'), where('groupId', '==', uid)), (snap) => callbacks?.onMessages(toList(snap)), 'chat', false);
                 listen(query(publicCol('studentNotes'), where('instructorId', '==', uid)), (snap) => callbacks?.onNotes(toList(snap)), 'poznámky', false);
             } else {
                 let attachedFor = null;
@@ -3721,6 +3890,7 @@
                     if (iid && iid !== attachedFor) {
                         attachedFor = iid;
                         listen(query(publicCol('sessions'), where('instructorId', '==', iid)), (s2) => callbacks?.onSessions(toList(s2)), 'rozvrh', true);
+                        listen(query(publicCol('messages'), where('groupId', '==', iid)), (s4) => callbacks?.onMessages(toList(s4)), 'chat', false);
                         if (iid !== 'owner') listen(publicDoc('instructors', iid), (s3) => callbacks?.onInstructors(s3.exists() ? [{ id: s3.id, ...s3.data() }] : []), 'inštruktor', false);
                     }
                 }, 'vaša karta', true);
@@ -3871,6 +4041,13 @@
             },
             saveInstructorProfile(id, data) {
                 return guardWrite(() => setDoc(publicDoc('instructors', id), data, { merge: true }), 'Nepodarilo sa uložiť profil.');
+            },
+            uid() { return fbUser ? fbUser.uid : ''; },
+            sendMessage(msg) {
+                return guardWrite(() => setDoc(publicDoc('messages', msg.id), msg), 'Správu sa nepodarilo odoslať.');
+            },
+            deleteMessage(id) {
+                return guardWrite(() => deleteDoc(publicDoc('messages', id)), 'Správu sa nepodarilo zmazať.');
             },
             saveNote(note) {
                 return guardWrite(() => setDoc(publicDoc('studentNotes', note.id), note), 'Nepodarilo sa uložiť poznámku.');
