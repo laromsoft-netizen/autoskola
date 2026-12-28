@@ -92,7 +92,7 @@
     <div id="loginScreen" class="fixed inset-0 z-50 bg-stone-100/95 dark:bg-stone-950/95 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto hidden">
         <!-- Prepínač témy priamo na prihlasovacej obrazovke -->
         <button type="button" onclick="toggleTheme()" id="themeToggleBtnLogin" title="Prepnúť svetlý / tmavý režim" aria-label="Prepnúť svetlý alebo tmavý režim"
-            class="fixed top-4 right-4 p-2.5 rounded-xl bg-white dark:bg-stone-900 text-stone-700 dark:text-amber-300 border border-stone-200 dark:border-stone-700 shadow-sm hover:bg-stone-50 dark:hover:bg-stone-800 transition">
+            class="fixed top-4 right-4 p-2.5 rounded-xl bg-white dark:bg-stone-900 text-stone-700 dark:text-orange-300 border border-stone-200 dark:border-stone-700 shadow-sm hover:bg-stone-50 dark:hover:bg-stone-800 transition">
             <i data-lucide="moon" class="w-4 h-4"></i>
         </button>
 
@@ -141,7 +141,7 @@
 
                 <!-- Indikátor online pripojenia priamo na prihlasovacej obrazovke -->
                 <p class="text-[11px] text-stone-500 dark:text-stone-400 flex items-center justify-center gap-1.5 pt-1">
-                    <span id="loginSyncDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+                    <span id="loginSyncDot" class="w-2 h-2 rounded-full bg-orange-400 animate-pulse shrink-0"></span>
                     <span id="loginSyncText">Pripájam sa k online databáze...</span>
                 </p>
             </form>
@@ -173,7 +173,7 @@
                                 </div>
                                 <!-- Na desktope zobrazíme Online status priamo pod názvom -->
                                 <p class="hidden sm:flex text-[11px] text-stone-500 dark:text-stone-400 items-center gap-1.5">
-                                    <span id="syncStatusDotDesktop" class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+                                    <span id="syncStatusDotDesktop" class="w-1.5 h-1.5 rounded-full bg-orange-400 animate-pulse"></span>
                                     <span id="syncStatusTextDesktop">Pripájam sa... • v2.3 (1 VH = 45 min)</span>
                                 </p>
                             </div>
@@ -181,11 +181,11 @@
 
                         <!-- Mobilné akcie vpravo hore: Nová verzia, Téma, 3 bodky, Iniciálky v krúžku -->
                         <div class="flex items-center gap-1.5 sm:hidden shrink-0">
-                            <button id="newVersionBtnMobile" onclick="applyAvailableUpdate()" class="hidden items-center gap-1 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl shadow-sm animate-bounce">
+                            <button id="newVersionBtnMobile" onclick="applyAvailableUpdate()" class="hidden items-center gap-1 bg-gradient-to-r from-orange-500 to-orange-500 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl shadow-sm animate-bounce">
                                 <i data-lucide="sparkles" class="w-3 h-3"></i>
                                 <span id="newVersionBtnLabelMobile">v2.4</span>
                             </button>
-                            <button type="button" onclick="toggleTheme()" id="themeToggleBtnMobile" title="Prepnúť svetlý / tmavý režim" aria-label="Prepnúť tému" class="p-2 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200/80 dark:hover:bg-stone-700 text-stone-700 dark:text-amber-300 border border-stone-200/80 dark:border-stone-700 transition">
+                            <button type="button" onclick="toggleTheme()" id="themeToggleBtnMobile" title="Prepnúť svetlý / tmavý režim" aria-label="Prepnúť tému" class="p-2 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200/80 dark:hover:bg-stone-700 text-stone-700 dark:text-orange-300 border border-stone-200/80 dark:border-stone-700 transition">
                                 <i data-lucide="moon" class="w-4 h-4"></i>
                             </button>
                             <button onclick="toggleMoreMenu(event)" id="moreMenuBtnMobile" aria-label="Viac možností" class="relative p-2 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200/80 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 border border-stone-200/80 dark:border-stone-700 transition">
@@ -207,12 +207,12 @@
                         
                         <!-- Online status a verzia viditeľné v plnej dĺžke na mobile -->
                         <p class="flex sm:hidden text-[11px] text-stone-600 dark:text-stone-400 font-medium items-center gap-1.5">
-                            <span id="syncStatusDotMobile" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+                            <span id="syncStatusDotMobile" class="w-2 h-2 rounded-full bg-orange-400 animate-pulse shrink-0"></span>
                             <span id="syncStatusTextMobile">Pripájam sa... • v2.3 (1 VH = 45 min)</span>
                         </p>
 
                         <!-- Tlačidlo NOVÁ VERZIA (Desktop) -->
-                        <button id="newVersionBtn" onclick="applyAvailableUpdate()" class="hidden items-center gap-1.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-xs font-extrabold px-3 py-2 rounded-xl shadow-md animate-bounce transition">
+                        <button id="newVersionBtn" onclick="applyAvailableUpdate()" class="hidden items-center gap-1.5 bg-gradient-to-r from-orange-500 to-orange-500 hover:from-orange-600 hover:to-orange-600 text-white text-xs font-extrabold px-3 py-2 rounded-xl shadow-md animate-bounce transition">
                             <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
                             <span id="newVersionBtnLabel">Nová verzia v2.4</span>
                         </button>
@@ -234,7 +234,7 @@
                         </button>
 
                         <!-- Prepínač Svetlý / Tmavý režim (Desktop) -->
-                        <button type="button" onclick="toggleTheme()" id="themeToggleBtn" title="Prepnúť svetlý / tmavý režim" aria-label="Prepnúť tému" class="hidden sm:inline-flex p-2.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200/80 dark:hover:bg-stone-700 text-stone-700 dark:text-amber-300 border border-stone-200/80 dark:border-stone-700 transition">
+                        <button type="button" onclick="toggleTheme()" id="themeToggleBtn" title="Prepnúť svetlý / tmavý režim" aria-label="Prepnúť tému" class="hidden sm:inline-flex p-2.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200/80 dark:hover:bg-stone-700 text-stone-700 dark:text-orange-300 border border-stone-200/80 dark:border-stone-700 transition">
                             <i data-lucide="moon" class="w-4 h-4"></i>
                         </button>
 
@@ -268,10 +268,10 @@
 
                 <button onclick="closeMoreMenu(); openModal('whatsNewModal')" class="w-full px-4 py-2.5 text-left text-xs font-semibold text-stone-700 dark:text-stone-200 hover:bg-teal-50 dark:hover:bg-stone-800 hover:text-teal-800 dark:hover:text-teal-300 flex items-center justify-between transition">
                     <span class="flex items-center gap-2.5">
-                        <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
+                        <i data-lucide="sparkles" class="w-4 h-4 text-orange-500"></i>
                         Čo je nové (Novinky)
                     </span>
-                    <span class="text-[10px] font-bold bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 px-1.5 py-0.5 rounded-md" id="menuVersionTag">v2.3</span>
+                    <span class="text-[10px] font-bold bg-orange-100 dark:bg-orange-900/50 text-orange-800 dark:text-orange-300 px-1.5 py-0.5 rounded-md" id="menuVersionTag">v2.3</span>
                 </button>
 
                 <button onclick="closeMoreMenu(); openFeedbackModal()" class="w-full px-4 py-2.5 text-left text-xs font-semibold text-stone-700 dark:text-stone-200 hover:bg-teal-50 dark:hover:bg-stone-800 hover:text-teal-800 dark:hover:text-teal-300 flex items-center justify-between transition">
@@ -284,7 +284,7 @@
 
                 <button onclick="toggleTheme()" class="w-full px-4 py-2.5 text-left text-xs font-semibold text-stone-700 dark:text-stone-200 hover:bg-teal-50 dark:hover:bg-stone-800 hover:text-teal-800 dark:hover:text-teal-300 flex items-center justify-between transition">
                     <span class="flex items-center gap-2.5">
-                        <span id="menuThemeIcon"><i data-lucide="moon" class="w-4 h-4 text-stone-600 dark:text-amber-300"></i></span>
+                        <span id="menuThemeIcon"><i data-lucide="moon" class="w-4 h-4 text-stone-600 dark:text-orange-300"></i></span>
                         <span id="menuThemeLabel">Prepnúť na tmavý režim</span>
                     </span>
                 </button>
@@ -316,7 +316,7 @@
                 </div>
 
                 <button onclick="toggleTheme()" class="w-full px-4 py-2.5 text-left text-xs font-semibold text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center gap-2.5 transition">
-                    <span id="avatarThemeIcon"><i data-lucide="moon" class="w-4 h-4 text-stone-600 dark:text-amber-300"></i></span>
+                    <span id="avatarThemeIcon"><i data-lucide="moon" class="w-4 h-4 text-stone-600 dark:text-orange-300"></i></span>
                     <span id="avatarThemeLabel">Tmavý režim</span>
                 </button>
 
@@ -335,13 +335,13 @@
         </header>
 
         <!-- BANNER AK JE ADMIN V REŽIME NÁHĽADU ŽIAKA -->
-        <div id="adminPreviewBanner" class="hidden bg-amber-100 dark:bg-amber-950/70 border-b border-amber-200 dark:border-amber-800 px-4 py-2 text-xs text-amber-900 dark:text-amber-200">
+        <div id="adminPreviewBanner" class="hidden bg-orange-100 dark:bg-orange-950/70 border-b border-orange-200 dark:border-orange-800 px-4 py-2 text-xs text-orange-900 dark:text-orange-200">
             <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
                 <span class="font-medium flex items-center gap-1.5">
-                    <i data-lucide="eye" class="w-4 h-4 text-amber-700 dark:text-amber-400"></i>
+                    <i data-lucide="eye" class="w-4 h-4 text-orange-700 dark:text-orange-400"></i>
                     Prezeráte si aplikáciu očami žiaka: <strong id="previewStudentNameBanner">Natália Horváthová</strong>
                 </span>
-                <button onclick="setAdminPreviewMode('instructor')" class="bg-amber-800 hover:bg-amber-900 text-white font-bold px-3 py-1 rounded-lg transition">
+                <button onclick="setAdminPreviewMode('instructor')" class="bg-orange-800 hover:bg-orange-900 text-white font-bold px-3 py-1 rounded-lg transition">
                     Späť do režimu Inštruktor (Admin)
                 </button>
             </div>
@@ -424,7 +424,7 @@
                     <!-- Rýchle upozornenia (lekárske prehliadky, kolky, skúšky) -->
                     <div class="bg-white dark:bg-stone-900 rounded-3xl border border-stone-200/80 dark:border-stone-800 shadow-sm p-5 space-y-4">
                         <h3 class="font-bold text-stone-900 dark:text-stone-100 text-base flex items-center gap-2">
-                            <i data-lucide="bell-ring" class="w-4 h-4 text-amber-500"></i> Dôležité upozornenia
+                            <i data-lucide="bell-ring" class="w-4 h-4 text-orange-500"></i> Dôležité upozornenia
                         </h3>
                         <div id="dashboardAlertsList" class="space-y-3"></div>
                     </div>
@@ -444,7 +444,7 @@
                         <button onclick="openNewSessionModal('drive')" class="px-3 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold flex items-center gap-1.5">
                             <i data-lucide="plus" class="w-3.5 h-3.5"></i> Nová jazda
                         </button>
-                        <button onclick="openNewSessionModal('theory')" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5">
+                        <button onclick="openNewSessionModal('theory')" class="px-3 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold flex items-center gap-1.5">
                             <i data-lucide="plus" class="w-3.5 h-3.5"></i> Nová teória
                         </button>
                     </div>
@@ -557,11 +557,11 @@
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4" id="stPortalStats"></div>
 
             <!-- Poznámka od inštruktora -->
-            <div class="bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/80 rounded-2xl p-4 flex items-start gap-3">
-                <i data-lucide="message-circle" class="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"></i>
+            <div class="bg-orange-50/90 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-800/80 rounded-2xl p-4 flex items-start gap-3">
+                <i data-lucide="message-circle" class="w-5 h-5 text-orange-600 dark:text-orange-400 shrink-0 mt-0.5"></i>
                 <div>
-                    <p class="text-xs font-bold text-amber-900 dark:text-amber-300">Hodnotenie a poznámka od inštruktora:</p>
-                    <p class="text-xs sm:text-sm text-amber-800 dark:text-amber-100/90 mt-0.5" id="stPortalNote">Výborný cit pre spojku, nabudúce trénujeme pozdĺžne parkovanie.</p>
+                    <p class="text-xs font-bold text-orange-900 dark:text-orange-300">Hodnotenie a poznámka od inštruktora:</p>
+                    <p class="text-xs sm:text-sm text-orange-800 dark:text-orange-100/90 mt-0.5" id="stPortalNote">Výborný cit pre spojku, nabudúce trénujeme pozdĺžne parkovanie.</p>
                 </div>
             </div>
 
@@ -898,7 +898,7 @@
                 </form>
 
                 <!-- Záloha na Google Disk v 3 jednoduchých krokoch -->
-                <div id="cloudStorageStatusCard" class="p-3 rounded-2xl border border-amber-200 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/40 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
+                <div id="cloudStorageStatusCard" class="p-3 rounded-2xl border border-orange-200 dark:border-orange-800 bg-orange-50/70 dark:bg-orange-950/40 text-xs text-orange-900 dark:text-orange-200 flex items-start gap-2.5">
                     <i data-lucide="wifi" id="cloudStorageStatusIcon" class="w-4 h-4 shrink-0 mt-0.5"></i>
                     <span id="cloudStorageStatusText">Pripájam sa k spoločnému online úložisku pre zdieľanie jázd v reálnom čase...</span>
                 </div>
@@ -931,7 +931,7 @@
                     <div class="mt-3 space-y-2.5">
                         <input type="text" id="releaseVersionNumber" placeholder="Číslo verzie, napr. 2.4" class="w-full px-3 py-2 text-xs bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded-xl outline-none">
                         <textarea id="releaseVersionNotes" rows="2" placeholder="Čo je nové v tejto verzii?" class="w-full px-3 py-2 text-xs bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded-xl outline-none"></textarea>
-                        <button type="button" onclick="publishNewVersion()" class="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl">
+                        <button type="button" onclick="publishNewVersion()" class="px-3.5 py-2 bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold rounded-xl">
                             Odoslať upozornenie „Nová verzia“
                         </button>
                     </div>
@@ -945,7 +945,7 @@
         <div class="bg-white dark:bg-stone-900 w-full max-w-md rounded-3xl shadow-2xl border border-stone-200 dark:border-stone-800 overflow-hidden animate-fade-in">
             <div class="p-5 border-b border-stone-100 dark:border-stone-800 flex items-center justify-between">
                 <h3 class="font-extrabold text-stone-900 dark:text-stone-100 text-base flex items-center gap-2">
-                    <i data-lucide="sparkles" class="w-5 h-5 text-amber-500"></i> Čo je nové v aplikácii
+                    <i data-lucide="sparkles" class="w-5 h-5 text-orange-500"></i> Čo je nové v aplikácii
                 </h3>
                 <button onclick="closeModal('whatsNewModal')" class="p-1.5 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
@@ -1025,7 +1025,7 @@
 
         function updateThemeUI(isDark) {
             const iconName = isDark ? 'sun' : 'moon';
-            const iconHtml = `<i data-lucide="${iconName}" class="w-4 h-4 ${isDark ? 'text-amber-300' : 'text-stone-600'}"></i>`;
+            const iconHtml = `<i data-lucide="${iconName}" class="w-4 h-4 ${isDark ? 'text-orange-300' : 'text-stone-600'}"></i>`;
 
             ['themeToggleBtn', 'themeToggleBtnMobile', 'themeToggleBtnLogin', 'menuThemeIcon', 'avatarThemeIcon'].forEach(id => {
                 const el = document.getElementById(id);
@@ -1114,7 +1114,7 @@
 
         // Hlavný stav aplikácie v pamäti (synchronizovaný s online databázou)
         let appState = getDefaultState();
-        const APP_VERSION = '2026-12-26l';
+        const APP_VERSION = '2026-12-26m';
         let currentUser = null; // { role: 'admin' | 'student', studentId?: string }
         let adminPreviewStudentId = null;
         let currentScheduleFilter = 'all';
@@ -1179,7 +1179,7 @@
             const noShows = inMonth.reduce((a, s) => a + (s.noShow || []).length, 0);
             const card = (label, value, cls) => `<div class="bg-white dark:bg-stone-900 p-4 rounded-2xl border border-stone-200/80 dark:border-stone-800 shadow-sm"><span class="text-xs font-semibold text-stone-500 dark:text-stone-400">${label}</span><p class="text-2xl font-extrabold ${cls} mt-1">${value}</p></div>`;
             let html = card('Odjazdené VH (tento mesiac)', driveVh, 'text-teal-700 dark:text-teal-400')
-                + card('Odučená teória (tento mesiac)', theory, 'text-amber-600 dark:text-amber-400')
+                + card('Odučená teória (tento mesiac)', theory, 'text-orange-600 dark:text-orange-400')
                 + card('Neprišli (tento mesiac)', noShows, 'text-red-600 dark:text-red-400');
             (appState.vehicles || []).forEach(v => {
                 const stk = stkDaysLeft(v.stkDate);
@@ -1214,7 +1214,7 @@
             try { last = Number(localStorage.getItem('lastBackupAt') || 0); } catch (e) { /* nič */ }
             const days = last ? Math.floor((Date.now() - last) / 86400000) : null;
             const backupHtml = (days === null || days >= 7)
-                ? `<div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between gap-3"><span>${days === null ? 'Zálohu ste ešte nerobili.' : `Posledná záloha bola pred ${days} dňami.`} Odporúčame zálohovať raz týždenne.</span><button type="button" onclick="backupAndOpenGoogleDrive()" class="shrink-0 px-3 py-2 font-bold bg-amber-600 text-white rounded-lg">Zálohovať teraz</button></div>`
+                ? `<div class="p-3 rounded-xl bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-800 text-xs text-orange-900 dark:text-orange-200 flex items-center justify-between gap-3"><span>${days === null ? 'Zálohu ste ešte nerobili.' : `Posledná záloha bola pred ${days} dňami.`} Odporúčame zálohovať raz týždenne.</span><button type="button" onclick="backupAndOpenGoogleDrive()" class="shrink-0 px-3 py-2 font-bold bg-orange-600 text-white rounded-lg">Zálohovať teraz</button></div>`
                 : '';
             const nd = new Date();
             const pad = (n) => String(n).padStart(2, '0');
@@ -1308,8 +1308,8 @@
                 box.id = 'quickActionsBox';
                 grid.parentElement.insertBefore(box, grid);
                 box.innerHTML = `<div class="grid grid-cols-3 gap-2">
-                    <button type="button" onclick="openModal('addStudentModal')" class="py-3 px-2 text-xs font-bold bg-teal-700 hover:bg-teal-800 text-white rounded-xl shadow-sm">+ Žiak</button>
-                    <button type="button" onclick="openNewSessionModal('drive')" class="py-3 px-2 text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white rounded-xl shadow-sm">+ Jazda</button>
+                    <button type="button" onclick="openModal('addStudentModal')" class="py-3 px-2 text-xs font-bold bg-stone-700 hover:bg-stone-800 dark:bg-stone-600 dark:hover:bg-stone-500 text-white rounded-xl shadow-sm">+ Žiak</button>
+                    <button type="button" onclick="openNewSessionModal('drive')" class="py-3 px-2 text-xs font-bold bg-teal-600 hover:bg-teal-700 text-white rounded-xl shadow-sm">+ Jazda</button>
                     <button type="button" onclick="openNewSessionModal('theory')" class="py-3 px-2 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-sm">+ Teória</button>
                 </div>`;
             }
@@ -1440,11 +1440,11 @@
             for (let d = 1; d <= days; d++) {
                 const list = byDay[d] || [];
                 const isToday = d === now.getDate();
-                const dots = list.slice(0, 3).map(s => `<span class="inline-block w-1.5 h-1.5 rounded-full ${s.status === 'completed' ? 'bg-stone-400' : (s.type === 'drive' ? 'bg-emerald-500' : 'bg-indigo-500')}"></span>`).join('');
+                const dots = list.slice(0, 3).map(s => `<span class="inline-block w-1.5 h-1.5 rounded-full ${s.status === 'completed' ? 'bg-stone-400' : (s.type === 'drive' ? 'bg-teal-500' : 'bg-indigo-500')}"></span>`).join('');
                 cells += `<div class="aspect-square flex flex-col items-center justify-center rounded-lg text-xs ${isToday ? 'bg-teal-700 text-white font-bold' : (list.length ? 'bg-stone-100 dark:bg-stone-800 font-semibold' : 'text-stone-500 dark:text-stone-400')}"><span>${d}</span><span class="flex gap-0.5 h-2">${dots}</span></div>`;
             }
             return `<div class="col-span-full bg-white dark:bg-stone-900 p-4 rounded-2xl border border-stone-200/80 dark:border-stone-800 shadow-sm">
-                <div class="flex justify-between items-center mb-2"><p class="text-xs font-extrabold">Kalendár: ${mnames[m]} ${y}</p><p class="text-[11px] text-stone-500 dark:text-stone-400 flex gap-3"><span><b class="text-emerald-500">●</b> jazda</span><span><b class="text-indigo-500">●</b> teória</span></p></div>
+                <div class="flex justify-between items-center mb-2"><p class="text-xs font-extrabold">Kalendár: ${mnames[m]} ${y}</p><p class="text-[11px] text-stone-500 dark:text-stone-400 flex gap-3"><span><b class="text-teal-500">●</b> jazda</span><span><b class="text-indigo-500">●</b> teória</span></p></div>
                 <div class="grid grid-cols-7 gap-1 text-center text-[10px] text-stone-400 mb-1">${['Po', 'Ut', 'St', 'Št', 'Pi', 'So', 'Ne'].map(x => `<span>${x}</span>`).join('')}</div>
                 <div class="grid grid-cols-7 gap-1">${cells}</div>
             </div>`;
@@ -1467,7 +1467,7 @@
         function announcementHtml() {
             const a = appState.announcement;
             if (!a || !a.text) return '';
-            return `<div class="col-span-full p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800"><p class="text-[11px] font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300 mb-1">Oznam od autoškoly${a.at ? ' · ' + escapeHtml(new Date(a.at).toLocaleDateString('sk-SK')) : ''}</p><p class="text-sm text-amber-900 dark:text-amber-100 whitespace-pre-line">${escapeHtml(a.text)}</p></div>`;
+            return `<div class="col-span-full p-4 rounded-2xl bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-800"><p class="text-[11px] font-bold uppercase tracking-wide text-orange-700 dark:text-orange-300 mb-1">Oznam od autoškoly${a.at ? ' · ' + escapeHtml(new Date(a.at).toLocaleDateString('sk-SK')) : ''}</p><p class="text-sm text-orange-900 dark:text-orange-100 whitespace-pre-line">${escapeHtml(a.text)}</p></div>`;
         }
 
         function openAnnouncementEditor() {
@@ -1537,9 +1537,17 @@
 
         let chatGroup = null;
 
+        function setUnreadBadge(n) {
+            window.__baseTitle = window.__baseTitle || document.title;
+            document.title = (n ? `(${n}) ` : '') + window.__baseTitle;
+            try {
+                if (navigator.setAppBadge) { if (n) navigator.setAppBadge(n); else navigator.clearAppBadge(); }
+            } catch (e) { /* nič */ }
+        }
+
         function updateChatFab() {
             let fab = document.getElementById('chatFab');
-            if (!currentUser || !chatGroupsForUser().length) { if (fab) fab.remove(); return; }
+            if (!currentUser || !chatGroupsForUser().length) { if (fab) fab.remove(); setUnreadBadge(0); return; }
             if (!fab) {
                 fab = document.createElement('button');
                 fab.id = 'chatFab';
@@ -1550,6 +1558,7 @@
                 document.body.appendChild(fab);
             }
             const n = chatUnread();
+            setUnreadBadge(n);
             fab.innerHTML = '💬' + (n ? `<span style="position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:#dc2626;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 5px">${n > 99 ? '99+' : n}</span>` : '');
         }
 
@@ -1899,7 +1908,7 @@
         function waitHtmlFor(s) {
             const names = (s.waitlist || []).filter(id => !s.bookedStudents.includes(id))
                 .map(id => appState.students.find(x => x.id === id)?.name).filter(Boolean);
-            return names.length ? `<p class="text-[11px] text-amber-700 dark:text-amber-400 font-semibold mt-1">Čakacia listina: ${names.map(escapeHtml).join(', ')}</p>` : '';
+            return names.length ? `<p class="text-[11px] text-orange-700 dark:text-orange-400 font-semibold mt-1">Čakacia listina: ${names.map(escapeHtml).join(', ')}</p>` : '';
         }
 
         function downloadIcs(sessionId) {
@@ -1987,9 +1996,9 @@
         // Indikátory stavu online synchronizácie
         function updateSyncStatusUI() {
             let label = `Pripájam sa... • v${appState.appVersion} (1 VH = 45 min)`;
-            let dotClass = 'bg-amber-400 animate-pulse';
+            let dotClass = 'bg-orange-400 animate-pulse';
             let loginText = 'Pripájam sa k online databáze...';
-            let cardClass = 'border-amber-200 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200';
+            let cardClass = 'border-orange-200 dark:border-orange-800 bg-orange-50/70 dark:bg-orange-950/40 text-orange-900 dark:text-orange-200';
             let cardText = 'Pripájam sa k spoločnému online úložisku...';
 
             if (syncStatus === 'online') {
@@ -2000,9 +2009,9 @@
                 cardText = 'Živá online synchronizácia je aktívna – všetky jazdy, prihlášky a úpravy vidíte vy aj žiaci okamžite.';
             } else if (syncStatus === 'local') {
                 label = `Jednorazový režim • v${appState.appVersion}`;
-                dotClass = 'bg-amber-500';
+                dotClass = 'bg-orange-500';
                 loginText = 'Režim ukážky bez online databázy (zmeny len pre toto okno)';
-                cardClass = 'border-amber-200 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200';
+                cardClass = 'border-orange-200 dark:border-orange-800 bg-orange-50/70 dark:bg-orange-950/40 text-orange-900 dark:text-orange-200';
                 cardText = 'Aplikácia momentálne beží bez pripojenej online databázy. Dáta si viete kedykoľvek uložiť cez zálohu na Google Disk nižšie.';
             } else if (syncStatus === 'error') {
                 label = `Offline • v${appState.appVersion}`;
@@ -2476,7 +2485,7 @@
                     <span class="text-[11px] font-semibold text-stone-500 dark:text-stone-400">Plánované jazdy</span>
                 </div>
                 <div class="bg-white dark:bg-stone-900 p-3 rounded-2xl border border-stone-200/80 dark:border-stone-800 shadow-sm text-center">
-                    <p class="text-2xl font-extrabold text-amber-600 dark:text-amber-400">${openSlots}</p>
+                    <p class="text-2xl font-extrabold text-orange-600 dark:text-orange-400">${openSlots}</p>
                     <span class="text-[11px] font-semibold text-stone-500 dark:text-stone-400">Voľné termíny</span>
                 </div>
             `;
@@ -2502,7 +2511,7 @@
                         : 'Čaká na prihlásenie';
 
                     const smsLink = (s.type === 'drive' && bookedStudent)
-                        ? `<a href="${escapeHtml(buildDriveSmsHref(bookedStudent, s))}" title="Poslať SMS pripomienku jazdy" class="inline-flex items-center gap-1 text-xs font-bold bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 px-2.5 py-1.5 rounded-lg transition">
+                        ? `<a href="${escapeHtml(buildDriveSmsHref(bookedStudent, s))}" title="Poslať SMS pripomienku jazdy" class="inline-flex items-center gap-1 text-xs font-bold bg-orange-50 dark:bg-orange-950/60 hover:bg-orange-100 dark:hover:bg-orange-900/60 text-orange-800 dark:text-orange-300 border border-orange-200 dark:border-orange-800 px-2.5 py-1.5 rounded-lg transition">
                                 <i data-lucide="message-square" class="w-3.5 h-3.5"></i> SMS
                            </a>`
                         : '';
@@ -2510,14 +2519,14 @@
                     return `
                     <div class="p-4 ${isFull && s.status !== 'completed' ? 'border-l-4 border-l-red-500' : ''} flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-stone-50/70 dark:hover:bg-stone-800/50 transition">
                         <div class="flex items-start gap-3">
-                            <div class="w-16 text-center py-1.5 px-2 rounded-xl shrink-0 ${s.type === 'drive' ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800' : 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800'}">
+                            <div class="w-16 text-center py-1.5 px-2 rounded-xl shrink-0 ${s.type === 'drive' ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800' : 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800'}">
                                 <span class="block text-sm font-extrabold leading-tight">${escapeHtml(s.time)}</span>
                                 <span class="block text-[10px] font-semibold opacity-80">${vhCount} VH</span>
                             </div>
                             <div>
                                 <div class="flex items-center gap-2 flex-wrap">
                                     <span class="font-bold text-stone-900 dark:text-stone-100 text-sm">${escapeHtml(s.title)}</span>
-                                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${isFull ? 'bg-red-100 dark:bg-red-950/70 text-red-700 dark:text-red-300' : 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300'}">
+                                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${isFull ? 'bg-red-100 dark:bg-red-950/70 text-red-700 dark:text-red-300' : 'bg-orange-100 dark:bg-orange-950/70 text-orange-800 dark:text-orange-300'}">
                                         ${isFull ? 'Obsadené' : `Voľné (${s.bookedStudents.length}/${Number(s.capacity) || 1})`}
                                     </span>
                                 </div>
@@ -2549,7 +2558,7 @@
                     alerts.push(`<div class="p-3 rounded-2xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 text-xs text-red-800 dark:text-red-300"><strong>${escapeHtml(st.name)}:</strong> Chýba alebo expirovala lekárska prehliadka.</div>`);
                 }
                 if (st.stampStatus !== 'Uhradený' && st.completedVh >= 25) {
-                    alerts.push(`<div class="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-300"><strong>${escapeHtml(st.name)}:</strong> Treba uhradiť kolok na skúšku (${Number(st.completedVh) || 0}/${Number(st.targetVh) || 0} VH).</div>`);
+                    alerts.push(`<div class="p-3 rounded-2xl bg-orange-50 dark:bg-orange-950/50 border border-orange-200 dark:border-orange-800 text-xs text-orange-900 dark:text-orange-300"><strong>${escapeHtml(st.name)}:</strong> Treba uhradiť kolok na skúšku (${Number(st.completedVh) || 0}/${Number(st.targetVh) || 0} VH).</div>`);
                 }
             });
             if (alerts.length === 0) {
@@ -2589,13 +2598,13 @@
                 const isFullS = s.status !== 'completed' && s.bookedStudents.length >= s.capacity;
                 const bookedSt = s.bookedStudents.length > 0 ? appState.students.find(st => st.id === s.bookedStudents[0]) : null;
                 const smsScheduleBtn = (s.type === 'drive' && bookedSt)
-                    ? `<a href="${escapeHtml(buildDriveSmsHref(bookedSt, s))}" title="Poslať SMS pripomienku jazdy" class="text-xs font-bold bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 px-2.5 py-1.5 rounded-xl flex items-center gap-1 transition">
+                    ? `<a href="${escapeHtml(buildDriveSmsHref(bookedSt, s))}" title="Poslať SMS pripomienku jazdy" class="text-xs font-bold bg-orange-50 dark:bg-orange-950/60 hover:bg-orange-100 dark:hover:bg-orange-900/60 text-orange-800 dark:text-orange-300 border border-orange-200 dark:border-orange-800 px-2.5 py-1.5 rounded-xl flex items-center gap-1 transition">
                             <i data-lucide="message-square" class="w-3.5 h-3.5"></i> SMS
                        </a>`
                     : '';
 
                 const participantsHtml = s.bookedStudents.length === 0
-                    ? `<span class="text-xs text-amber-700 dark:text-amber-400 font-semibold">Voľné miesto – čaká na žiaka</span>`
+                    ? `<span class="text-xs text-orange-700 dark:text-orange-400 font-semibold">Voľné miesto – čaká na žiaka</span>`
                     : s.bookedStudents.map(id => {
                         const st = appState.students.find(x => x.id === id);
                         if (!st) return '';
@@ -2610,7 +2619,7 @@
                 <div class="bg-white dark:bg-stone-900 rounded-2xl border ${s.status === 'completed' ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50/20 dark:bg-emerald-950/20' : (isFullS ? 'border-red-300 dark:border-red-800 bg-red-50/40 dark:bg-red-950/20' : 'border-stone-200/80 dark:border-stone-800')} p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div class="space-y-1.5">
                         <div class="flex items-center gap-2 flex-wrap">
-                            <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold ${s.type === 'drive' ? 'bg-teal-100 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300' : 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300'}">
+                            <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold ${s.type === 'drive' ? 'bg-teal-100 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300' : 'bg-indigo-100 dark:bg-indigo-950/70 text-indigo-800 dark:text-indigo-300'}">
                                 ${s.type === 'drive' ? 'JAZDA' : 'TEÓRIA'} • ${Number(s.vh) || 2} VH (${(s.vh || 2) * 45} min)
                             </span>
                             ${isFullS ? '<span class="px-2 py-0.5 rounded-lg text-[11px] font-extrabold bg-red-100 dark:bg-red-950/70 text-red-700 dark:text-red-300">OBSADENÉ</span>' : ''}
@@ -2688,7 +2697,7 @@
 
                         <!-- Stavové štítky: Platba, Lekárska prehliadka, Kolok -->
                         <div class="flex flex-wrap gap-1.5 text-[11px] font-bold">
-                            <span class="px-2 py-0.5 rounded-md ${st.paidStatus === 'Uhradené' ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300' : 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'}">
+                            <span class="px-2 py-0.5 rounded-md ${st.paidStatus === 'Uhradené' ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300' : 'bg-orange-50 dark:bg-orange-950/60 text-orange-800 dark:text-orange-300'}">
                                 Kurz: ${escapeHtml(st.paidStatus)}
                             </span>
                             <span class="px-2 py-0.5 rounded-md ${st.medicalStatus === 'Platná' ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300' : 'bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300'}">
@@ -2739,7 +2748,7 @@
                                     <span class="px-2 py-0.5 rounded-full font-bold ${st.medicalStatus === 'Platná' ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300' : 'bg-red-100 dark:bg-red-950/70 text-red-700 dark:text-red-300'}">${escapeHtml(st.medicalStatus)}</span>
                                 </td>
                                 <td class="py-3 px-3">
-                                    <span class="px-2 py-0.5 rounded-full font-bold ${st.stampStatus === 'Uhradený' ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300' : 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300'}">${escapeHtml(st.stampStatus)}</span>
+                                    <span class="px-2 py-0.5 rounded-full font-bold ${st.stampStatus === 'Uhradený' ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300' : 'bg-orange-100 dark:bg-orange-950/70 text-orange-800 dark:text-orange-300'}">${escapeHtml(st.stampStatus)}</span>
                                 </td>
                                 <td class="py-3 px-3 font-semibold text-teal-800 dark:text-teal-300">${escapeHtml(st.examStatus)}</td>
                                 <td class="py-3 px-3 text-right">
@@ -2929,14 +2938,14 @@
                     <div class="p-4 rounded-2xl border ${s.bookedStudents.length >= s.capacity ? 'border-red-300 dark:border-red-800' : 'border-stone-200 dark:border-stone-700'} bg-stone-50/70 dark:bg-stone-800/70 flex flex-col justify-between gap-3">
                         <div>
                             ${s.bookedStudents.length >= s.capacity ? '<span class="inline-block mr-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-red-100 dark:bg-red-950/70 text-red-700 dark:text-red-300">OBSADENÉ</span>' : ''}
-                            <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-extrabold ${s.type === 'drive' ? 'bg-teal-100 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300' : 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300'}">
+                            <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-extrabold ${s.type === 'drive' ? 'bg-teal-100 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300' : 'bg-indigo-100 dark:bg-indigo-950/70 text-indigo-800 dark:text-indigo-300'}">
                                 ${s.type === 'drive' ? 'JAZDA' : 'TEÓRIA'} • ${Number(s.vh) || 2} VH
                             </span>
                             <h4 class="font-bold text-stone-900 dark:text-stone-100 text-sm mt-1">${escapeHtml(s.title)}</h4>
                             <p class="text-xs text-stone-600 dark:text-stone-300 mt-0.5">${escapeHtml(formatDateSK(s.date))} o ${escapeHtml(s.time)} • ${escapeHtml(s.location)}</p>
                         </div>
                         ${s.bookedStudents.length >= s.capacity
-                            ? `<button onclick="toggleWaitlist(${jsArg(s.id)}, ${jsArg(st.id)})" class="w-full py-2 ${(s.waitlist || []).includes(st.id) ? 'bg-stone-500' : 'bg-amber-600'} text-white text-xs font-bold rounded-xl shadow-sm transition">${(s.waitlist || []).includes(st.id) ? 'Odhlásiť z čakacej listiny' : 'Obsadené – čakacia listina'}</button>`
+                            ? `<button onclick="toggleWaitlist(${jsArg(s.id)}, ${jsArg(st.id)})" class="w-full py-2 ${(s.waitlist || []).includes(st.id) ? 'bg-stone-500' : 'bg-orange-600'} text-white text-xs font-bold rounded-xl shadow-sm transition">${(s.waitlist || []).includes(st.id) ? 'Odhlásiť z čakacej listiny' : 'Obsadené – čakacia listina'}</button>`
                             : `${(s.waitlist || []).includes(st.id) ? '<p class="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 mb-1">Uvoľnilo sa miesto!</p>' : ''}<button onclick="studentToggleBooking(${jsArg(s.id)}, ${jsArg(st.id)}, true)" class="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm transition">Prihlásiť sa na termín</button>`}
                     </div>
                 `).join('');
@@ -3591,7 +3600,7 @@
                 return;
             }
             list.innerHTML = items.map(f => `
-                <div class="p-3 rounded-xl border ${f.resolved ? 'bg-stone-50 dark:bg-stone-800 border-stone-200 dark:border-stone-700 opacity-70' : 'bg-amber-50/60 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800'} text-xs space-y-1">
+                <div class="p-3 rounded-xl border ${f.resolved ? 'bg-stone-50 dark:bg-stone-800 border-stone-200 dark:border-stone-700 opacity-70' : 'bg-orange-50/60 dark:bg-orange-950/40 border-orange-200 dark:border-orange-800'} text-xs space-y-1">
                     <div class="flex items-center justify-between">
                         <span class="font-bold text-stone-900 dark:text-stone-100">${escapeHtml(f.category)} • ${escapeHtml(f.author)}</span>
                         <span class="text-[10px] text-stone-500 dark:text-stone-400">${escapeHtml(f.date)}</span>
