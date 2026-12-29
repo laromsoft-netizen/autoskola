@@ -1124,7 +1124,7 @@
 
         // Hlavný stav aplikácie v pamäti (synchronizovaný s online databázou)
         let appState = getDefaultState();
-        const APP_VERSION = '2026-12-26s';
+        const APP_VERSION = '2026-12-26t';
         let currentUser = null; // { role: 'admin' | 'student', studentId?: string }
         let adminPreviewStudentId = null;
         let currentScheduleFilter = 'all';
@@ -1301,13 +1301,13 @@
                 <button type="button" class="${btn}" onclick="closeSheet(); switchTab('exams')">Záverečné skúšky</button>
                 <button type="button" class="${btn}" onclick="showHelp()">Návod a pomoc</button>
                 <button type="button" class="${btn}" onclick="openExportSheet()">Export dát (Excel, PDF)</button>
+                <button type="button" class="${btn}" onclick="closeSheet(); showQrModal()">QR kód aplikácie pre žiakov</button>
                 ${!isOwner ? `<button type="button" class="${btn}" onclick="openMyProfile()">Môj profil</button>` : ''}
                 ${isOwner ? `
                 <button type="button" class="${btn}" onclick="openAnnouncementEditor()">Oznam pre žiakov</button>
                 <button type="button" class="${btn}" onclick="openAuditLog()">História zmien</button>
                 <button type="button" class="${btn}" onclick="openTimeGridEditor()">Mriežka času</button>
                 <button type="button" class="${btn}" onclick="openCourseMapEditor()">Mapa kurzu (kroky výcviku)</button>
-                <button type="button" class="${btn}" onclick="closeSheet(); showQrModal()">QR kód aplikácie pre žiakov</button>
                 <button type="button" class="${btn}" onclick="closeSheet(); backupAndOpenGoogleDrive()">Zálohovať dáta</button>` : ''}
             `);
         }
