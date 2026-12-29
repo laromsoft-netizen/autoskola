@@ -1124,7 +1124,7 @@
 
         // Hlavný stav aplikácie v pamäti (synchronizovaný s online databázou)
         let appState = getDefaultState();
-        const APP_VERSION = '2026-12-26p';
+        const APP_VERSION = '2026-12-26r';
         let currentUser = null; // { role: 'admin' | 'student', studentId?: string }
         let adminPreviewStudentId = null;
         let currentScheduleFilter = 'all';
@@ -1343,7 +1343,7 @@
             const days = ref ? Math.floor((Date.now() - ref) / 86400000) : 0;
             const done = Number(st.completedVh) || 0, target = Number(st.targetVh) || 0;
             const finished = target && done >= target;
-            if (!finished && days >= 14) oranges.push(`Dlho nejazdil (${days} dní)`);
+            if (!finished && days >= 14) oranges.push(`Dlho nejazdil (${(!last && days >= 45) ? '45+' : days} dní)`);
             if (st.paidStatus && st.paidStatus !== 'Uhradené') oranges.push('Kurz neuhradený');
             const pills = reds.map(t => pill(t, RED)).join('') + oranges.map(t => pill(t, ORANGE)).join('') + (finished ? pill('Hodiny splnené', GREEN) : '');
             if (reds.length) return { border: 'border-l-red-500', pill: pills };
@@ -1833,14 +1833,16 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        function showIntro() {
-            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        function showIntro(manual) {
+            if (!manual && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            const old = document.getElementById('introSplash');
+            if (old) old.remove();
             const d = document.createElement('div');
             d.id = 'introSplash';
             d.innerHTML = `<div class="intro-logo">${wheelSvg(96)}</div><div class="intro-title">Autoškola Pro</div><div class="intro-sub">Tvoja cesta k vodičskému preukazu</div>`;
             d.onclick = () => d.remove();
             document.body.appendChild(d);
-            setTimeout(() => { d.classList.add('intro-out'); setTimeout(() => d.remove(), 500); }, 1600);
+            setTimeout(() => { d.classList.add('intro-out'); setTimeout(() => d.remove(), 500); }, 2100);
         }
 
         function currentProfile() {
@@ -2340,7 +2342,10 @@
 
         function ensureVersionTag() {
             const ll = document.getElementById('loginLogo'); if (ll && !ll.innerHTML) ll.innerHTML = wheelSvg(38);
+            const bindIntro = (el) => { const p = el && el.parentElement; if (p && !p.dataset.intro) { p.dataset.intro = '1'; p.style.cursor = 'pointer'; p.title = 'Prehrať úvod'; p.onclick = () => showIntro(true); } };
+            bindIntro(ll);
             const hl = document.getElementById('headerLogo'); if (hl && !hl.innerHTML) hl.innerHTML = wheelSvg(26);
+            bindIntro(hl);
             if (!window.__introShown) { window.__introShown = true; showIntro(); }
             syncActiveHighlights();
             updateChatFab();
@@ -3843,6 +3848,12 @@
         import { getAuth, initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, updatePassword, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import {
             getFirestore,
+            initializeFirestore,
+            persistentLocalCache,
+            persistentMultipleTabManager,
+            orderBy,
+            limitToLast,
+            documentId,
             doc,
             getDoc,
             getDocs,
@@ -3920,24 +3931,67 @@
         }
         const toList = (snap) => snap.docs.map(d => ({ id: d.id, ...d.data() }));
 
+        function cutoffDate(days) {
+            const d = new Date(Date.now() - days * 86400000);
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        // Úspora čítaní: načíta len termíny z posledných 45 dní a novšie.
+        // Ak v databáze chýba príslušný index, aplikácia sa vráti k plnému načítaniu (funguje, len bez úspory).
+        function listenSessions(field, val, cb, label, critical) {
+            const base = publicCol('sessions');
+            const cutoff = cutoffDate(45);
+            const qRecent = field ? query(base, where(field, '==', val), where('date', '>=', cutoff)) : query(base, where('date', '>=', cutoff));
+            const qFull = field ? query(base, where(field, '==', val)) : base;
+            let fellBack = false;
+            unsubs.push(onSnapshot(qRecent, (snap) => cb(toList(snap)), (err) => {
+                if (!fellBack && err && err.code === 'failed-precondition') {
+                    fellBack = true;
+                    console.warn('Chýba index pre úsporu čítaní, používam plné načítanie.', err);
+                    unsubs.push(onSnapshot(qFull, (snap) => cb(toList(snap)), (e2) => {
+                        console.error('Chyba načítania:', label, e2);
+                        if (critical) callbacks?.onError('Nepodarilo sa načítať: ' + label);
+                    }));
+                } else {
+                    console.error('Chyba načítania:', label, err);
+                    if (critical) callbacks?.onError('Nepodarilo sa načítať: ' + label);
+                }
+            }));
+        }
+
+        // Úspora čítaní: len posledných 100 správ skupiny (identifikátory správ sú časovo zoradené).
+        function listenMessages(groupId, cb) {
+            const base = publicCol('messages');
+            const qLim = groupId ? query(base, where('groupId', '==', groupId), orderBy(documentId()), limitToLast(100)) : query(base, orderBy(documentId()), limitToLast(300));
+            const qFull = groupId ? query(base, where('groupId', '==', groupId)) : base;
+            let fellBack = false;
+            unsubs.push(onSnapshot(qLim, (snap) => cb(toList(snap)), (err) => {
+                if (!fellBack) {
+                    fellBack = true;
+                    console.warn('Chat: používam plné načítanie.', err);
+                    unsubs.push(onSnapshot(qFull, (snap) => cb(toList(snap)), (e2) => console.error('Chyba načítania chatu', e2)));
+                }
+            }));
+        }
+
         function attachRealtimeListeners(role, uid) {
             listen(publicDoc('config', 'main'), (snap) => { if (snap.exists()) callbacks?.onConfig(snap.data()); }, 'nastavenia', true);
             listen(publicCol('changelog'), (snap) => callbacks?.onChangelog(toList(snap)), 'novinky', false);
             if (role === 'owner') {
-                listen(publicCol('sessions'), (snap) => callbacks?.onSessions(toList(snap)), 'rozvrh', true);
+                listenSessions(null, null, (l) => callbacks?.onSessions(l), 'rozvrh', true);
                 listen(publicCol('students'), (snap) => callbacks?.onStudents(toList(snap)), 'žiaci', true);
                 listen(publicCol('instructors'), (snap) => callbacks?.onInstructors(toList(snap)), 'inštruktori', false);
                 listen(query(publicCol('studentNotes'), where('instructorId', '==', 'owner')), (snap) => callbacks?.onNotes(toList(snap)), 'poznámky', false);
-                listen(publicCol('messages'), (snap) => callbacks?.onMessages(toList(snap)), 'chat', false);
+                listenMessages(null, (l) => callbacks?.onMessages(l));
                 listen(publicCol('feedbacks'), (snap) => callbacks?.onFeedbacks(toList(snap)), 'podnety', false);
             } else if (role === 'instructor') {
                 let ownS = [], subS = [];
                 const pushS = () => callbacks?.onSessions([...ownS, ...subS.filter(x => !ownS.some(o => o.id === x.id))]);
-                listen(query(publicCol('sessions'), where('instructorId', '==', uid)), (snap) => { ownS = toList(snap); pushS(); }, 'rozvrh', true);
-                listen(query(publicCol('sessions'), where('substituteId', '==', uid)), (snap) => { subS = toList(snap); pushS(); }, 'zastupovanie', false);
+                listenSessions('instructorId', uid, (l) => { ownS = l; pushS(); }, 'rozvrh', true);
+                listenSessions('substituteId', uid, (l) => { subS = l; pushS(); }, 'zastupovanie', false);
                 listen(query(publicCol('students'), where('instructorId', '==', uid)), (snap) => callbacks?.onStudents(toList(snap)), 'žiaci', true);
                 listen(publicCol('instructors'), (snap) => callbacks?.onInstructors(toList(snap)), 'inštruktori', false);
-                listen(query(publicCol('messages'), where('groupId', '==', uid)), (snap) => callbacks?.onMessages(toList(snap)), 'chat', false);
+                listenMessages(uid, (l) => callbacks?.onMessages(l));
                 listen(query(publicCol('studentNotes'), where('instructorId', '==', uid)), (snap) => callbacks?.onNotes(toList(snap)), 'poznámky', false);
             } else {
                 let attachedFor = null;
@@ -3947,8 +4001,8 @@
                     const iid = st ? (st.instructorId || 'owner') : null;
                     if (iid && iid !== attachedFor) {
                         attachedFor = iid;
-                        listen(query(publicCol('sessions'), where('instructorId', '==', iid)), (s2) => callbacks?.onSessions(toList(s2)), 'rozvrh', true);
-                        listen(query(publicCol('messages'), where('groupId', '==', iid)), (s4) => callbacks?.onMessages(toList(s4)), 'chat', false);
+                        listenSessions('instructorId', iid, (l) => callbacks?.onSessions(l), 'rozvrh', true);
+                        listenMessages(iid, (l) => callbacks?.onMessages(l));
                         if (iid !== 'owner') listen(publicDoc('instructors', iid), (s3) => callbacks?.onInstructors(s3.exists() ? [{ id: s3.id, ...s3.data() }] : []), 'inštruktor', false);
                     }
                 }, 'vaša karta', true);
@@ -3963,7 +4017,11 @@
                 callbacks?.onStatus('connecting');
                 const app = initializeApp(FIREBASE_CONFIG);
                 auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence] });
-                db = getFirestore(app);
+                try {
+                    db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+                } catch (e) {
+                    db = getFirestore(app);
+                }
                 onAuthStateChanged(auth, async (user) => {
                     detachListeners();
                     fbUser = null;
