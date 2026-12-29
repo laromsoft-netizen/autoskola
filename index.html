@@ -1124,7 +1124,7 @@
 
         // Hlavný stav aplikácie v pamäti (synchronizovaný s online databázou)
         let appState = getDefaultState();
-        const APP_VERSION = '2026-12-26r';
+        const APP_VERSION = '2026-12-26s';
         let currentUser = null; // { role: 'admin' | 'student', studentId?: string }
         let adminPreviewStudentId = null;
         let currentScheduleFilter = 'all';
@@ -1300,9 +1300,12 @@
             showSheet('Viac', `
                 <button type="button" class="${btn}" onclick="closeSheet(); switchTab('exams')">Záverečné skúšky</button>
                 <button type="button" class="${btn}" onclick="showHelp()">Návod a pomoc</button>
+                <button type="button" class="${btn}" onclick="openExportSheet()">Export dát (Excel, PDF)</button>
                 ${!isOwner ? `<button type="button" class="${btn}" onclick="openMyProfile()">Môj profil</button>` : ''}
                 ${isOwner ? `
                 <button type="button" class="${btn}" onclick="openAnnouncementEditor()">Oznam pre žiakov</button>
+                <button type="button" class="${btn}" onclick="openAuditLog()">História zmien</button>
+                <button type="button" class="${btn}" onclick="openTimeGridEditor()">Mriežka času</button>
                 <button type="button" class="${btn}" onclick="openCourseMapEditor()">Mapa kurzu (kroky výcviku)</button>
                 <button type="button" class="${btn}" onclick="closeSheet(); showQrModal()">QR kód aplikácie pre žiakov</button>
                 <button type="button" class="${btn}" onclick="closeSheet(); backupAndOpenGoogleDrive()">Zálohovať dáta</button>` : ''}
@@ -1344,7 +1347,7 @@
             const done = Number(st.completedVh) || 0, target = Number(st.targetVh) || 0;
             const finished = target && done >= target;
             if (!finished && days >= 14) oranges.push(`Dlho nejazdil (${(!last && days >= 45) ? '45+' : days} dní)`);
-            if (st.paidStatus && st.paidStatus !== 'Uhradené') oranges.push('Kurz neuhradený');
+            { const fin = studentFinance(st); if (fin.price > 0) { if (fin.rest > 0) oranges.push(`Zostáva ${fmtEur(fin.rest)}`); } else if (st.paidStatus && st.paidStatus !== 'Uhradené') oranges.push('Kurz neuhradený'); }
             const pills = reds.map(t => pill(t, RED)).join('') + oranges.map(t => pill(t, ORANGE)).join('') + (finished ? pill('Hodiny splnené', GREEN) : '');
             if (reds.length) return { border: 'border-l-red-500', pill: pills };
             if (oranges.length) return { border: 'border-l-orange-500', pill: pills };
@@ -1374,7 +1377,7 @@
             const pct = steps.length ? Math.round(n / steps.length * 100) : 0;
             const note = (appState.notes || {})[`${myInstructorId()}_${stId}`];
             const tabBtn = (id, label) => `<button type="button" onclick="openStudentExtras(${jsArg(stId)}, '${id}')" class="flex-1 py-2 text-xs font-bold rounded-xl ${tab === id ? 'bg-stone-800 text-white dark:bg-stone-200 dark:text-stone-900' : 'bg-stone-100 dark:bg-stone-800'}">${label}</button>`;
-            const body = tab === 'steps'
+            const body = tab === 'pay' ? payBodyHtml(st) : tab === 'steps'
                 ? `<div class="text-xs font-bold mb-1">${n} / ${steps.length} krokov (${pct}%)</div>
                    <div class="h-2 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden mb-3"><div class="h-full bg-emerald-500" style="width:${pct}%"></div></div>
                    ${steps.map(x => `<label class="flex items-start gap-2 py-1.5 text-sm cursor-pointer"><input type="checkbox" ${done[x.id] ? 'checked' : ''} onchange="toggleCourseStep(${jsArg(stId)}, ${jsArg(x.id)})" class="mt-0.5 w-4 h-4"><span>${escapeHtml(x.title)}</span></label>`).join('')}
@@ -1382,7 +1385,7 @@
                 : `<p class="text-xs text-stone-500 dark:text-stone-400 mb-2">Súkromná poznámka: vidíte ju len vy, žiak ani kolegovia ju nevidia. (Poznámka v karte žiaka je pre žiaka viditeľná.)</p>
                    <textarea id="privNoteInput" rows="8" class="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl">${escapeHtml(note ? note.text : '')}</textarea>
                    <button type="button" onclick="saveStudentNote(${jsArg(stId)})" class="mt-2 px-4 py-2 text-xs font-bold bg-teal-700 hover:bg-teal-800 text-white rounded-xl">Uložiť poznámku</button>`;
-            showSheet(escapeHtml(st.name), `<div class="flex gap-2 mb-3">${tabBtn('steps', 'Postup kurzu')}${tabBtn('notes', 'Súkromné poznámky')}</div>${body}`);
+            showSheet(escapeHtml(st.name), `<div class="flex gap-2 mb-3">${tabBtn('steps', 'Postup')}${tabBtn('pay', 'Platby')}${tabBtn('notes', 'Poznámky')}</div>${body}`);
         }
 
         function toggleCourseStep(stId, stepId) {
@@ -1700,6 +1703,9 @@
                 ${p('<b>Odjazdené / Odučené:</b> tlačidlo pri termíne potvrdí hodinu a pripíše hodiny žiakom. Omylom označený termín vrátite tlačidlom <b>Vrátiť späť</b>, hodiny sa odpočítajú.')}
                 ${p('<b>Zastupovanie:</b> pri vytvorení termínu vyberte kolegu v poli Zastupovanie.')}
                 ${p('<b>Farby pri žiakoch:</b> zelená = v poriadku, oranžová = treba riešiť (dlho nejazdil alebo neuhradený kurz), červená = problém (lekárska neplatná).')}
+                ${p('<b>Platby:</b> pri žiakovi ikona zoznamu → záložka Platby (cena kurzu, platby, zostatok).')}
+                ${p('<b>Zrušenie termínu:</b> kôš pri termíne, vyberiete dôvod a môžete poslať správu do chatu.')}
+                ${p('<b>Export:</b> Viac → Export dát (Excel alebo PDF). <b>História zmien</b> a <b>Mriežka času</b> sú v Viac (majiteľ).')}
                 ${p('<b>Zálohovanie:</b> Viac → Zálohovať dáta, raz týždenne (len majiteľ).')}` : ''}
             `);
         }
@@ -1749,12 +1755,244 @@
             if (!document.getElementById('loginForgotLink')) f.insertAdjacentHTML('afterend', '<button type="button" id="loginForgotLink" onclick="forgotPassword()" class="mt-3 w-full text-xs font-bold underline text-stone-600 dark:text-stone-300">Zabudli ste heslo?</button>');
         }
 
+        function instructorNameById(id) {
+            if (!id || id === 'owner') return appState.admin.name || 'Majiteľ';
+            const i = (appState.instructors || []).find(x => x.id === id);
+            if (i) return i.name;
+            return (currentUser && currentUser.instructorId === id) ? currentProfile().name : 'Inštruktor';
+        }
+
+        function studentFinance(st) {
+            const price = Number(st.price) || 0;
+            const paid = (Array.isArray(st.payments) ? st.payments : []).reduce((a, p) => a + (Number(p.amount) || 0), 0);
+            return { price, paid, rest: Math.max(0, price - paid) };
+        }
+
+        function fmtEur(n) { return (Math.round(n * 100) / 100).toLocaleString('sk-SK') + ' €'; }
+
+        function recalcPaid(st) {
+            const f = studentFinance(st);
+            if (f.price > 0) st.paidStatus = f.paid >= f.price ? 'Uhradené' : (f.paid > 0 ? 'Záloha' : 'Neuhradené');
+        }
+
+        function payBodyHtml(st) {
+            const f = studentFinance(st);
+            const pays = (Array.isArray(st.payments) ? st.payments : []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+            const inp = 'w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl';
+            const box = (l, v, c) => `<div class="bg-stone-50 dark:bg-stone-800 rounded-xl p-2"><p class="text-base font-extrabold ${c || ''}">${v}</p><p class="text-[11px] text-stone-500 dark:text-stone-400">${l}</p></div>`;
+            const today = new Date().toISOString().slice(0, 10);
+            return `<div class="grid grid-cols-3 gap-2 mb-3 text-center">${box('Cena kurzu', fmtEur(f.price))}${box('Zaplatené', fmtEur(f.paid), 'text-emerald-600 dark:text-emerald-400')}${box('Zostáva', fmtEur(f.rest), f.rest > 0 ? 'text-orange-600 dark:text-orange-400' : 'text-emerald-600 dark:text-emerald-400')}</div>
+                <label class="block text-xs font-bold mb-1">Cena kurzu (€)</label>
+                <div class="flex gap-2"><input id="payPrice" type="number" min="0" step="1" class="${inp}" value="${f.price || ''}"><button type="button" onclick="saveCoursePrice(${jsArg(st.id)})" class="px-4 text-xs font-bold bg-stone-700 text-white rounded-xl">Uložiť</button></div>
+                <p class="text-xs font-extrabold mt-4 mb-1">Platby</p>
+                ${pays.length ? pays.map(p => `<div class="flex items-center justify-between py-1.5 border-b border-stone-100 dark:border-stone-800 text-sm"><span>${escapeHtml(p.date || '')} ${p.note ? '· ' + escapeHtml(p.note) : ''}</span><span class="flex items-center gap-3"><b>${fmtEur(Number(p.amount) || 0)}</b><button type="button" onclick="deletePayment(${jsArg(st.id)}, ${jsArg(p.id)})" class="text-xs text-red-600 underline">Zmazať</button></span></div>`).join('') : '<p class="text-xs text-stone-500 dark:text-stone-400">Zatiaľ žiadne platby.</p>'}
+                <div class="grid grid-cols-3 gap-2 mt-3"><input id="payAmount" type="number" min="0" step="0.01" placeholder="Suma €" class="${inp}"><input id="payDate" type="date" value="${today}" class="${inp}"><input id="payNote" placeholder="Poznámka" class="${inp}"></div>
+                <button type="button" onclick="addPayment(${jsArg(st.id)})" class="mt-2 w-full py-2.5 text-sm font-bold bg-teal-700 hover:bg-teal-800 text-white rounded-xl">+ Pridať platbu</button>`;
+        }
+
+        function persistStudent(st) {
+            saveState();
+            if (window.CloudSync) window.CloudSync.upsertStudent(st);
+        }
+
+        function saveCoursePrice(stId) {
+            const st = appState.students.find(s => s.id === stId);
+            if (!st) return;
+            st.price = Math.max(0, Number(document.getElementById('payPrice').value) || 0);
+            recalcPaid(st);
+            persistStudent(st);
+            logAction('Cena kurzu', `${st.name}: ${fmtEur(st.price)}`);
+            openStudentExtras(stId, 'pay');
+        }
+
+        function addPayment(stId) {
+            const st = appState.students.find(s => s.id === stId);
+            const amount = Number(document.getElementById('payAmount').value);
+            if (!st || !(amount > 0)) { showToast('Zadajte sumu platby.'); return; }
+            const p = { id: 'p' + Date.now().toString(36), amount, date: document.getElementById('payDate').value || new Date().toISOString().slice(0, 10), note: document.getElementById('payNote').value.trim().slice(0, 60) };
+            st.payments = [...(Array.isArray(st.payments) ? st.payments : []), p];
+            recalcPaid(st);
+            persistStudent(st);
+            logAction('Platba', `${st.name}: +${fmtEur(amount)}`);
+            openStudentExtras(stId, 'pay');
+        }
+
+        function deletePayment(stId, payId) {
+            const st = appState.students.find(s => s.id === stId);
+            if (!st) return;
+            const p = (st.payments || []).find(x => x.id === payId);
+            st.payments = (st.payments || []).filter(x => x.id !== payId);
+            recalcPaid(st);
+            persistStudent(st);
+            if (p) logAction('Zmazaná platba', `${st.name}: ${fmtEur(Number(p.amount) || 0)}`);
+            openStudentExtras(stId, 'pay');
+        }
+
+        function paymentSummaryHtml(st) {
+            const f = studentFinance(st);
+            if (!(f.price > 0)) return '';
+            const pct = Math.min(100, Math.round(f.paid / f.price * 100));
+            return `<div class="col-span-full bg-white dark:bg-stone-900 p-4 rounded-2xl border border-stone-200/80 dark:border-stone-800 shadow-sm"><div class="flex justify-between text-xs font-bold mb-2"><span>Platby za kurz</span><span>${fmtEur(f.paid)} z ${fmtEur(f.price)}</span></div><div class="h-2 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden"><div class="h-full ${f.rest > 0 ? 'bg-orange-500' : 'bg-emerald-500'}" style="width:${pct}%"></div></div>${f.rest > 0 ? `<p class="text-xs text-orange-600 dark:text-orange-400 mt-2">Zostáva uhradiť ${fmtEur(f.rest)}</p>` : '<p class="text-xs text-emerald-600 dark:text-emerald-400 mt-2">Kurz je uhradený</p>'}</div>`;
+        }
+
+        function getTimeGridStart() { return appState.timeGridStart || '08:00'; }
+
         function timeSlotOptions(current) {
+            const [ah, am] = getTimeGridStart().split(':').map(Number);
+            const anchor = ah * 60 + am;
             const times = [];
-            let t = 8 * 60 - 90;
-            while (t <= 21 * 60 + 45) { times.push(`${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`); t += 45; }
+            for (let t = 6 * 60; t <= 21 * 60 + 45; t++) {
+                if (((t - anchor) % 45 + 45) % 45 === 0) times.push(`${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`);
+            }
             if (current && !times.includes(current)) { times.push(current); times.sort(); }
             return times.map(x => `<option value="${x}"${x === current ? ' selected' : ''}>${x}</option>`).join('');
+        }
+
+        function openTimeGridEditor() {
+            const opts = ['06:00', '06:30', '07:00', '07:30', '08:00', '08:30', '09:00'].map(x => `<option value="${x}"${x === getTimeGridStart() ? ' selected' : ''}>${x}</option>`).join('');
+            showSheet('Mriežka času', `<p class="text-xs text-stone-500 dark:text-stone-400 mb-3">Časy začiatku termínov sa ponúkajú po 45 minútach od zvoleného času prvej hodiny dňa.</p>
+                <label class="block text-xs font-bold mb-1">Prvá hodina dňa začína</label>
+                <select id="tgStart" class="w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl">${opts}</select>
+                <button type="button" onclick="saveTimeGrid()" class="mt-4 w-full py-2.5 text-sm font-bold bg-teal-700 hover:bg-teal-800 text-white rounded-xl">Uložiť</button>`);
+        }
+
+        function saveTimeGrid() {
+            appState.timeGridStart = document.getElementById('tgStart').value;
+            saveState();
+            if (window.CloudSync) window.CloudSync.saveConfig(appState);
+            closeSheet();
+            showToast('Mriežka času bola uložená.');
+        }
+
+        function postGroupMessage(groupId, text) {
+            const msg = { id: String(Date.now()).padStart(15, '0') + Math.random().toString(36).slice(2, 6), groupId, authorId: chatMyId(), authorName: shortName(currentProfile().name), authorRole: 'instructor', text: String(text).slice(0, 1000), createdAt: Date.now() };
+            appState.messages = [...(appState.messages || []), msg];
+            if (window.CloudSync) window.CloudSync.sendMessage(msg);
+        }
+
+        function deleteSession(sessionId) {
+            const s = appState.sessions.find(x => x.id === sessionId);
+            if (!s) return;
+            const booked = (s.bookedStudents || []).length;
+            const inp = 'w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl';
+            showSheet('Zrušiť termín', `<p class="text-sm mb-1"><b>${escapeHtml(s.title)}</b></p>
+                <p class="text-xs text-stone-500 dark:text-stone-400 mb-3">${escapeHtml(formatDateSK(s.date))} o ${escapeHtml(s.time)} · prihlásených: ${booked}</p>
+                <label class="block text-xs font-bold mb-1">Dôvod zrušenia</label>
+                <select id="cxReason" class="${inp}"><option>Choroba inštruktora</option><option>Porucha vozidla</option><option>Nepriaznivé počasie</option><option>Organizačné dôvody</option><option>Iný dôvod</option></select>
+                <input id="cxNote" placeholder="Doplňujúca poznámka (nepovinné)" class="${inp} mt-2">
+                ${booked && s.status !== 'completed' ? '<label class="flex items-center gap-2 mt-3 text-sm"><input type="checkbox" id="cxNotify" checked class="w-4 h-4"> Poslať správu do chatu skupiny</label>' : ''}
+                <button type="button" onclick="confirmCancelSession(${jsArg(sessionId)})" class="mt-4 w-full py-2.5 text-sm font-bold bg-red-600 hover:bg-red-700 text-white rounded-xl">Zrušiť termín</button>`);
+        }
+
+        function confirmCancelSession(sessionId) {
+            const s = appState.sessions.find(x => x.id === sessionId);
+            if (!s) return;
+            const reason = document.getElementById('cxReason').value;
+            const note = document.getElementById('cxNote').value.trim();
+            const notify = document.getElementById('cxNotify');
+            if (notify && notify.checked) {
+                postGroupMessage(s.instructorId || 'owner', `Termín zrušený: ${s.title} (${formatDateSK(s.date)} ${s.time}). Dôvod: ${reason}${note ? ' – ' + note : ''}.`);
+            }
+            deleteSessionNow(sessionId);
+            closeSheet();
+        }
+
+        function csvEsc(v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }
+
+        function downloadCsv(filename, rows) {
+            const csv = '\ufeff' + rows.map(r => r.map(csvEsc).join(';')).join('\r\n');
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+        }
+
+        function exportStudentRows() {
+            const head = ['Meno', 'E-mail', 'Telefón', 'Inštruktor', 'Odjazdené VH', 'Cieľ VH', 'Cena kurzu (€)', 'Zaplatené (€)', 'Zostáva (€)', 'Stav platby', 'Lekárska', 'Kolok', 'Skúška'];
+            const rows = appState.students.slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'sk')).map(st => {
+                const f = studentFinance(st);
+                return [st.name, st.email, st.phone, instructorNameById(st.instructorId), Number(st.completedVh) || 0, Number(st.targetVh) || 0, f.price, f.paid, f.rest, st.paidStatus, st.medicalStatus, st.stampStatus, st.examStatus];
+            });
+            return [head, ...rows];
+        }
+
+        function exportSessionRows(ym) {
+            const head = ['Dátum', 'Čas', 'Typ', 'Názov', 'VH', 'Miesto', 'Inštruktor', 'Žiaci', 'Stav', 'Neprišli'];
+            const nm = (id) => ((appState.students.find(x => x.id === id) || {}).name) || 'Žiak';
+            const list = appState.sessions.filter(s => (s.date || '').startsWith(ym)).sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+            return [head, ...list.map(s => [s.date, s.time, s.type === 'theory' ? 'Teória' : 'Jazda', s.title, Number(s.vh) || 2, s.location, instructorNameById(s.instructorId),
+                (s.bookedStudents || []).map(nm).join(', '), s.status === 'completed' ? (s.type === 'theory' ? 'Odučené' : 'Odjazdené') : 'Plánované',
+                (Array.isArray(s.noShow) ? s.noShow : []).map(nm).join(', ')])];
+        }
+
+        function openExportSheet() {
+            const ym = new Date().toISOString().slice(0, 7);
+            const btn = 'w-full text-left px-4 py-3 mb-2 rounded-xl bg-stone-100 dark:bg-stone-800 text-sm font-bold';
+            showSheet('Export dát', `<p class="text-xs text-stone-500 dark:text-stone-400 mb-3">Súbor CSV otvoríte v Exceli. PDF vytvoríte z tlačového okna voľbou „Uložiť ako PDF“. Súbory obsahujú osobné údaje, uložte ich bezpečne a po použití zmažte.</p>
+                <label class="block text-xs font-bold mb-1">Mesiac pre termíny (dostupné sú termíny z posledných 45 dní a novšie)</label>
+                <input id="expMonth" type="month" value="${ym}" class="w-full mb-3 px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl">
+                <button type="button" class="${btn}" onclick="downloadCsv('ziaci.csv', exportStudentRows())">Žiaci (Excel / CSV)</button>
+                <button type="button" class="${btn}" onclick="downloadCsv('terminy-' + document.getElementById('expMonth').value + '.csv', exportSessionRows(document.getElementById('expMonth').value))">Termíny mesiaca (Excel / CSV)</button>
+                <button type="button" class="${btn}" onclick="printTable('Žiaci', exportStudentRows())">Žiaci (PDF / tlač)</button>
+                <button type="button" class="${btn}" onclick="printTable('Termíny ' + document.getElementById('expMonth').value, exportSessionRows(document.getElementById('expMonth').value))">Termíny mesiaca (PDF / tlač)</button>`);
+        }
+
+        function printTable(title, rows) {
+            const w = window.open('', '_blank');
+            if (!w) { showToast('Povoľte vyskakovacie okná pre tlač.'); return; }
+            const [head, ...body] = rows;
+            w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${escapeHtml(title)}</title><style>body{font-family:Arial,sans-serif;padding:16px;font-size:12px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:4px 6px;text-align:left}th{background:#eee}</style></head><body><h2>${escapeHtml(title)}</h2><table><thead><tr>${head.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${body.map(r => `<tr>${r.map(c => `<td>${escapeHtml(c == null ? '' : c)}</td>`).join('')}</tr>`).join('')}</tbody></table></body></html>`);
+            w.document.close();
+            w.focus();
+            w.print();
+        }
+
+        function logAction(action, detail) {
+            if (!window.CloudSync || !currentUser || currentUser.role !== 'admin') return;
+            const entry = { id: String(Date.now()).padStart(15, '0') + Math.random().toString(36).slice(2, 5), at: Date.now(), actorId: chatMyId(), actorName: currentProfile().name, action, detail: String(detail || '').slice(0, 200) };
+            window.CloudSync.logAction(entry);
+        }
+
+        function auditWrap(name, after) {
+            const orig = window[name];
+            if (typeof orig !== 'function') return;
+            window[name] = function (...args) {
+                const snap = {
+                    sessions: appState.sessions.map(s => ({ id: s.id, title: s.title, date: s.date, time: s.time, type: s.type, status: s.status })),
+                    students: appState.students.map(s => ({ id: s.id, name: s.name })),
+                    studentJson: Object.fromEntries(appState.students.map(s => [s.id, JSON.stringify(s)]))
+                };
+                const out = orig.apply(this, args);
+                const fin = () => { try { after(snap, args); } catch (e) { console.warn('Záznam histórie zlyhal', e); } };
+                if (out && typeof out.then === 'function') return out.then(r => { fin(); return r; });
+                fin();
+                return out;
+            };
+        }
+
+        function installAuditHooks() {
+            if (window.__auditHooked) return;
+            window.__auditHooked = true;
+            const sl = (s) => `${s.type === 'theory' ? 'Teória' : 'Jazda'} „${s.title}“ (${s.date} ${s.time})`;
+            const before = (snap, id) => snap.sessions.find(x => x.id === id);
+            const now = (id) => appState.sessions.find(x => x.id === id);
+            auditWrap('handleCreateSession', (snap) => { const ids = new Set(snap.sessions.map(x => x.id)); appState.sessions.filter(x => !ids.has(x.id)).forEach(s => logAction('Nový termín', sl(s))); });
+            auditWrap('saveEditSession', (snap, [id]) => { const b = before(snap, id), a = now(id); if (b && a && (b.title !== a.title || b.date !== a.date || b.time !== a.time)) logAction('Upravený termín', sl(a)); });
+            auditWrap('completeSession', (snap, [id]) => { const b = before(snap, id), a = now(id); if (b && a && b.status !== a.status) logAction(a.type === 'theory' ? 'Odučené' : 'Odjazdené', sl(a)); });
+            auditWrap('reopenSession', (snap, [id]) => { const b = before(snap, id), a = now(id); if (b && a && b.status !== a.status) logAction('Vrátené späť', sl(a)); });
+            auditWrap('deleteSessionNow', (snap, [id]) => { const b = before(snap, id); if (b && !now(id)) logAction('Zrušený termín', sl(b)); });
+            auditWrap('handleAddStudent', (snap) => { const ids = new Set(snap.students.map(x => x.id)); appState.students.filter(x => !ids.has(x.id)).forEach(s => logAction('Nový žiak', s.name)); });
+            auditWrap('executeDeleteStudent', (snap) => { snap.students.filter(x => !appState.students.find(s => s.id === x.id)).forEach(s => logAction('Zmazaný žiak', s.name)); });
+            auditWrap('handleUpdateStudent', (snap) => { appState.students.forEach(s => { if (snap.studentJson[s.id] && snap.studentJson[s.id] !== JSON.stringify(s)) logAction('Upravená karta žiaka', s.name); }); });
+        }
+
+        function openAuditLog() {
+            const list = (appState.audit || []).slice().sort((a, b) => b.at - a.at).slice(0, 150);
+            const fmt = (t) => { const d = new Date(t); return `${d.getDate()}. ${d.getMonth() + 1}. ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+            showSheet('História zmien', list.length ? list.map(e => `<div class="py-2 border-b border-stone-100 dark:border-stone-800 text-sm"><p class="text-[11px] text-stone-500 dark:text-stone-400">${fmt(e.at)} · ${escapeHtml(e.actorName)}</p><p><b>${escapeHtml(e.action)}</b>: ${escapeHtml(e.detail)}</p></div>`).join('') : '<p class="text-sm text-stone-500 dark:text-stone-400">Zatiaľ žiadne záznamy.</p>');
         }
 
         function openEditSession(id) {
@@ -1900,6 +2138,7 @@
             const base = location.origin + location.pathname.replace(/index\.html$/, '');
             window.__instrCreds = `Aplikácia: ${base}\nPrihlásenie: ${email}\nHeslo: ${password}`;
             showToast('Inštruktor bol pridaný.');
+            logAction('Nový inštruktor', name);
             renderInstructorsAdmin();
         }
 
@@ -1910,6 +2149,7 @@
 
         function deleteInstructor(id) {
             if (!confirm('Odstrániť inštruktora? Jeho žiaci a termíny zostanú a uvidíte ich vy.')) return;
+            logAction('Odstránený inštruktor', instructorNameById(id));
             window.CloudSync.deleteInstructor(id);
             showToast('Inštruktor bol odstránený (prístup zrušený).');
         }
@@ -2341,6 +2581,7 @@
         }
 
         function ensureVersionTag() {
+            installAuditHooks();
             const ll = document.getElementById('loginLogo'); if (ll && !ll.innerHTML) ll.innerHTML = wheelSvg(38);
             const bindIntro = (el) => { const p = el && el.parentElement; if (p && !p.dataset.intro) { p.dataset.intro = '1'; p.style.cursor = 'pointer'; p.title = 'Prehrať úvod'; p.onclick = () => showIntro(true); } };
             bindIntro(ll);
@@ -2940,7 +3181,7 @@
             document.getElementById('stPortalNote').textContent = st.note || 'Zatiaľ bez poznámky od inštruktora.';
 
             const pct = Math.min(100, Math.round((st.completedVh / st.targetVh) * 100));
-            document.getElementById('stPortalStats').innerHTML = installHintHtml() + helpHintHtml() + announcementHtml() + nextSessionBanner(st) + monthSummaryHtml(st) + monthCalendarHtml(appState.sessions, st.id) + courseProgressHtml(st) + `
+            document.getElementById('stPortalStats').innerHTML = installHintHtml() + helpHintHtml() + announcementHtml() + nextSessionBanner(st) + monthSummaryHtml(st) + paymentSummaryHtml(st) + monthCalendarHtml(appState.sessions, st.id) + courseProgressHtml(st) + `
                 <div class="bg-white dark:bg-stone-900 p-4 rounded-2xl border border-stone-200/80 dark:border-stone-800 shadow-sm">
                     <span class="text-xs text-stone-500 dark:text-stone-400 font-semibold">Odjazdené hodiny (1 VH = 45 min)</span>
                     <p class="text-xl font-extrabold text-teal-800 dark:text-teal-300 mt-1">${Number(st.completedVh) || 0} / ${Number(st.targetVh) || 0} VH (${pct}%)</p>
@@ -3040,6 +3281,7 @@
             document.getElementById('sessionCapacityInput').value = isDrive ? 1 : 12;
             document.getElementById('sessionLocationInput').value = isDrive ? 'Pred autoškolou' : 'Učebňa autoškoly';
 
+            document.getElementById('sessionTimeInput').innerHTML = timeSlotOptions(getTimeGridStart());
             const maxVh = isDrive ? 3 : 10;
             document.getElementById('sessionVhInput').innerHTML = Array.from({ length: maxVh }, (_, i) => `<option value="${i + 1}"${i + 1 === 2 ? ' selected' : ''}>${i + 1} VH (${(i + 1) * 45} min)</option>`).join('');
 
@@ -3143,7 +3385,7 @@
             showToast(s.type === 'theory' ? 'Termín bol vrátený medzi plánované.' : `Termín bol vrátený medzi plánované (−${Number(s.vh) || 2} VH).`);
         }
 
-        function deleteSession(sessionId) {
+        function deleteSessionNow(sessionId) {
             const s = appState.sessions.find(x => x.id === sessionId);
             const changed = [];
             if (s && s.status === 'completed' && s.type === 'drive') {
@@ -3694,6 +3936,7 @@
                 if (Array.isArray(cfg.vehicles)) appState.vehicles = cfg.vehicles;
                 if (Array.isArray(cfg.courseSteps) && cfg.courseSteps.length) appState.courseSteps = cfg.courseSteps;
                 if ('announcement' in cfg) appState.announcement = cfg.announcement || null;
+                if (cfg.timeGridStart) appState.timeGridStart = cfg.timeGridStart;
                 if (cfg.appVersion) appState.appVersion = cfg.appVersion;
 
                 if (previousKnown === null) {
@@ -3724,6 +3967,9 @@
                 }
                 renderChatList();
                 updateChatFab();
+            },
+            onAudit(list) {
+                appState.audit = list;
             },
             onNotes(list) {
                 appState.notes = Object.fromEntries(list.map(n => [n.id, n]));
@@ -3983,6 +4229,7 @@
                 listen(publicCol('instructors'), (snap) => callbacks?.onInstructors(toList(snap)), 'inštruktori', false);
                 listen(query(publicCol('studentNotes'), where('instructorId', '==', 'owner')), (snap) => callbacks?.onNotes(toList(snap)), 'poznámky', false);
                 listenMessages(null, (l) => callbacks?.onMessages(l));
+                unsubs.push(onSnapshot(query(publicCol('auditLog'), orderBy(documentId()), limitToLast(150)), (snap) => callbacks?.onAudit(toList(snap)), (err) => console.warn('História zmien sa nenačítala', err)));
                 listen(publicCol('feedbacks'), (snap) => callbacks?.onFeedbacks(toList(snap)), 'podnety', false);
             } else if (role === 'instructor') {
                 let ownS = [], subS = [];
@@ -4152,13 +4399,17 @@
                     admin: cleanAdmin(state.admin),
                     vehicles: state.vehicles || [],
                     courseSteps: state.courseSteps || [],
-                    announcement: state.announcement || null
+                    announcement: state.announcement || null,
+                    timeGridStart: state.timeGridStart || '08:00'
                 }), 'Nepodarilo sa uložiť nastavenia do cloudu.');
             },
             saveInstructorProfile(id, data) {
                 return guardWrite(() => setDoc(publicDoc('instructors', id), data, { merge: true }), 'Nepodarilo sa uložiť profil.');
             },
             uid() { return fbUser ? fbUser.uid : ''; },
+            logAction(entry) {
+                return guardWrite(() => setDoc(publicDoc('auditLog', entry.id), entry), 'Záznam do histórie sa nepodarilo uložiť.');
+            },
             sendMessage(msg) {
                 return guardWrite(() => setDoc(publicDoc('messages', msg.id), msg), 'Správu sa nepodarilo odoslať.');
             },
