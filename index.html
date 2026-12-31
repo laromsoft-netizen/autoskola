@@ -1124,7 +1124,7 @@
 
         // Hlavný stav aplikácie v pamäti (synchronizovaný s online databázou)
         let appState = getDefaultState();
-        const APP_VERSION = '2026-12-26t';
+        const APP_VERSION = '2026-12-26u';
         let currentUser = null; // { role: 'admin' | 'student', studentId?: string }
         let adminPreviewStudentId = null;
         let currentScheduleFilter = 'all';
@@ -1301,6 +1301,7 @@
                 <button type="button" class="${btn}" onclick="closeSheet(); switchTab('exams')">Záverečné skúšky</button>
                 <button type="button" class="${btn}" onclick="showHelp()">Návod a pomoc</button>
                 <button type="button" class="${btn}" onclick="openExportSheet()">Export dát (Excel, PDF)</button>
+                <button type="button" class="${btn}" onclick="window.open(TESTS_URL, '_blank', 'noopener')">Skúšobné testy (SKVZA) ↗</button>
                 <button type="button" class="${btn}" onclick="closeSheet(); showQrModal()">QR kód aplikácie pre žiakov</button>
                 ${!isOwner ? `<button type="button" class="${btn}" onclick="openMyProfile()">Môj profil</button>` : ''}
                 ${isOwner ? `
@@ -1695,6 +1696,7 @@
                 ${h('Žiak: jazdy a teória')}
                 ${p('Voľné termíny nájdete v knižke. Na termín sa prihlásite jedným ťuknutím. Odhlásiť sa dá najneskôr 24 hodín vopred. Pri obsadenom termíne (červené <b>OBSADENÉ</b>) sa môžete pridať na čakaciu listinu.')}
                 ${p('Postup v kurze a kalendár vidíte priamo v knižke. Jazdu si môžete uložiť do kalendára v telefóne.')}
+                ${p('<b>Skúšobné testy:</b> v knižke je modré tlačidlo s odkazom na testy podľa skupín vodičského oprávnenia (stránka SKVZA).')}
                 ${p('<b>Chat:</b> tlačidlo 💬 vpravo dole otvorí chat skupiny inštruktora a jeho žiakov. Všetci v skupine vidia správy a mená. Nepíšte tam osobné údaje.')}
                 ${p('Verzia aplikácie: <b>' + APP_VERSION + '</b>')}
                 ${isAdmin ? `
@@ -2081,6 +2083,12 @@
             d.onclick = () => d.remove();
             document.body.appendChild(d);
             setTimeout(() => { d.classList.add('intro-out'); setTimeout(() => d.remove(), 500); }, 2100);
+        }
+
+        const TESTS_URL = 'https://testy-skvza.sk/';
+
+        function testsLinkHtml() {
+            return `<a href="${TESTS_URL}" target="_blank" rel="noopener noreferrer" class="col-span-full flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm"><span><b class="block text-sm">Skúšobné testy</b><span class="text-[11px] opacity-90">Testy podľa skupín vodičského oprávnenia (SKVZA)</span></span><span aria-hidden="true" class="text-lg">↗</span></a>`;
         }
 
         function currentProfile() {
@@ -3181,7 +3189,7 @@
             document.getElementById('stPortalNote').textContent = st.note || 'Zatiaľ bez poznámky od inštruktora.';
 
             const pct = Math.min(100, Math.round((st.completedVh / st.targetVh) * 100));
-            document.getElementById('stPortalStats').innerHTML = installHintHtml() + helpHintHtml() + announcementHtml() + nextSessionBanner(st) + monthSummaryHtml(st) + paymentSummaryHtml(st) + monthCalendarHtml(appState.sessions, st.id) + courseProgressHtml(st) + `
+            document.getElementById('stPortalStats').innerHTML = installHintHtml() + helpHintHtml() + announcementHtml() + testsLinkHtml() + nextSessionBanner(st) + monthSummaryHtml(st) + paymentSummaryHtml(st) + monthCalendarHtml(appState.sessions, st.id) + courseProgressHtml(st) + `
                 <div class="bg-white dark:bg-stone-900 p-4 rounded-2xl border border-stone-200/80 dark:border-stone-800 shadow-sm">
                     <span class="text-xs text-stone-500 dark:text-stone-400 font-semibold">Odjazdené hodiny (1 VH = 45 min)</span>
                     <p class="text-xl font-extrabold text-teal-800 dark:text-teal-300 mt-1">${Number(st.completedVh) || 0} / ${Number(st.targetVh) || 0} VH (${pct}%)</p>
