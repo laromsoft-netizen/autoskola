@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Autoškola Pro – Inštruktorský portál</title>
+    <title>Cruzo – portál pre autoškoly</title>
     <meta name="theme-color" content="#1d4ed8">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" href="icon-180.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="Autoškola">
+    <meta name="apple-mobile-web-app-title" content="Cruzo">
     <!-- Načítanie Tailwind CSS pre moderný a responzívny dizajn -->
     <script src="https://cdn.tailwindcss.com/3.4.17"></script>
     <!-- Konfigurácia tmavého režimu cez triedu .dark -->
@@ -109,7 +109,7 @@
                 <div class="w-14 h-14 bg-white/15 backdrop-blur rounded-2xl flex items-center justify-center mx-auto mb-3 border border-white/20 shadow-lg">
                     <span class="inline-flex" id="loginLogo"></span>
                 </div>
-                <h1 class="text-2xl font-extrabold tracking-tight">Autoškola Pro</h1>
+                <h1 class="text-2xl font-extrabold tracking-tight">Cruzo</h1>
                 <p class="text-teal-100 text-xs mt-1">Prihlásenie pre inštruktora a žiakov</p>
             </div>
 
@@ -174,7 +174,7 @@
                             </div>
                             <div class="min-w-0">
                                 <div class="flex items-center gap-1.5 flex-wrap">
-                                    <span class="font-extrabold text-base sm:text-lg tracking-tight text-stone-900 dark:text-stone-100">Autoškola Pro</span>
+                                    <span class="font-extrabold text-base sm:text-lg tracking-tight text-stone-900 dark:text-stone-100">Cruzo</span>
                                     <span id="roleBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-teal-100 text-teal-800 dark:bg-teal-900/60 dark:text-teal-300">
                                         Admin • Inštruktor
                                     </span>
@@ -1124,7 +1124,7 @@
 
         // Hlavný stav aplikácie v pamäti (synchronizovaný s online databázou)
         let appState = getDefaultState();
-        const APP_VERSION = '2026-12-26u';
+        const APP_VERSION = '2026-12-27b';
         let currentUser = null; // { role: 'admin' | 'student', studentId?: string }
         let adminPreviewStudentId = null;
         let currentScheduleFilter = 'all';
@@ -2063,7 +2063,7 @@
         }
 
         function wheelSvg(px) {
-            return `<svg viewBox="0 0 64 64" width="${px}" height="${px}" fill="none" aria-hidden="true"><circle cx="32" cy="32" r="18" stroke="#fff" stroke-width="4.5"/><circle cx="32" cy="32" r="4.5" fill="#fff"/><path d="M27.5 31 16.5 29.5M36.5 31 47.5 29.5M32 36.5V46" stroke="#fff" stroke-width="4" stroke-linecap="round"/><rect x="30.5" y="11.5" width="3" height="6" rx="1.5" fill="#fde68a"/></svg>`;
+            return `<svg viewBox="0 0 64 64" width="${px}" height="${px}" fill="none" aria-hidden="true"><path d="M46.97 43.7A19 19 0 1 1 46.97 20.3" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><circle cx="32" cy="32" r="4" fill="#fff"/><path d="M28 32H16.5M32 36V46.5" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M36 32H49M44 27l5.5 5-5.5 5" stroke="#fde68a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
         }
 
         function goHome() {
@@ -2079,7 +2079,7 @@
             if (old) old.remove();
             const d = document.createElement('div');
             d.id = 'introSplash';
-            d.innerHTML = `<div class="intro-logo">${wheelSvg(96)}</div><div class="intro-title">Autoškola Pro</div><div class="intro-sub">Tvoja cesta k vodičskému preukazu</div>`;
+            d.innerHTML = `<div class="intro-logo">${wheelSvg(96)}</div><div class="intro-title">Cruzo</div><div class="intro-sub">Tvoja cesta k vodičskému preukazu</div>`;
             d.onclick = () => d.remove();
             document.body.appendChild(d);
             setTimeout(() => { d.classList.add('intro-out'); setTimeout(() => d.remove(), 500); }, 2100);
@@ -2210,7 +2210,7 @@
             const fmt = d => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
             const esc = t => String(t || '').replace(/\\/g, '\\\\').replace(/[,;]/g, m => '\\' + m).replace(/\n/g, '\\n');
             const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Autoskola Pro//SK', 'BEGIN:VEVENT',
-                `UID:${s.id}@autoskola-pro`, `DTSTAMP:${fmt(new Date())}`, `DTSTART:${fmt(start)}`, `DTEND:${fmt(end)}`,
+                `UID:${s.id}@cruzo`, `DTSTAMP:${fmt(new Date())}`, `DTSTART:${fmt(start)}`, `DTEND:${fmt(end)}`,
                 `SUMMARY:${esc((s.type === 'drive' ? 'Jazda: ' : 'Teória: ') + s.title)}`, `LOCATION:${esc(s.location)}`,
                 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Autoškola – zajtra', 'TRIGGER:-P1D', 'END:VALARM',
                 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Autoškola – o hodinu', 'TRIGGER:-PT1H', 'END:VALARM',
@@ -2218,7 +2218,7 @@
             const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
             const a = document.createElement('a');
             a.href = URL.createObjectURL(blob);
-            a.download = 'autoskola-termin.ics';
+            a.download = 'cruzo-termin.ics';
             document.body.appendChild(a);
             a.click();
             a.remove();
@@ -3471,7 +3471,7 @@
             renderAppShell();
             const inviteUrl = buildStudentInviteUrl(email);
             const urlLine = inviteUrl ? `Odkaz na prihlásenie: ${inviteUrl}\n` : '';
-            const credsText = `Prístup do Autoškola Pro:\n${urlLine}E-mail: ${email}\nHeslo: ${password}`;
+            const credsText = `Prístup do Cruzo:\n${urlLine}E-mail: ${email}\nHeslo: ${password}`;
             window.__lastCreds = window.__lastCreds || {};
             window.__lastCreds[newSt.id] = credsText;
             copyTextToClipboard(credsText);
@@ -3489,7 +3489,7 @@
             if (!st) return;
             const inviteUrl = buildStudentInviteUrl(st.email);
             const urlLine = inviteUrl ? `Odkaz na prihlásenie: ${inviteUrl}\n` : '';
-            const txt = (window.__lastCreds && window.__lastCreds[stId]) || `Prístup do Autoškola Pro:\n${urlLine}E-mail: ${st.email}\nHeslo: zadané pri vytvorení (nové cez Obnoviť heslo)`;
+            const txt = (window.__lastCreds && window.__lastCreds[stId]) || `Prístup do Cruzo:\n${urlLine}E-mail: ${st.email}\nHeslo: zadané pri vytvorení (nové cez Obnoviť heslo)`;
             copyTextToClipboard(txt);
             shareCredentials(txt);
             showToast(`Prihlasovacie údaje pre ${st.name} skopírované.`);
@@ -3721,7 +3721,7 @@
             const a = document.createElement('a');
             const dateStr = new Date().toISOString().split('T')[0];
             a.href = url;
-            a.download = `autoskola_pro_zaloha_${dateStr}.json`;
+            a.download = `cruzo_zaloha_${dateStr}.json`;
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
