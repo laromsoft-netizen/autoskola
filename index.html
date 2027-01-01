@@ -1124,7 +1124,7 @@
 
         // Hlavný stav aplikácie v pamäti (synchronizovaný s online databázou)
         let appState = getDefaultState();
-        const APP_VERSION = '2026-12-27b';
+        const APP_VERSION = '2026-12-27c';
         let currentUser = null; // { role: 'admin' | 'student', studentId?: string }
         let adminPreviewStudentId = null;
         let currentScheduleFilter = 'all';
@@ -1300,6 +1300,8 @@
             showSheet('Viac', `
                 <button type="button" class="${btn}" onclick="closeSheet(); switchTab('exams')">Záverečné skúšky</button>
                 <button type="button" class="${btn}" onclick="showHelp()">Návod a pomoc</button>
+                <button type="button" class="${btn}" onclick="openCopyWeekSheet()">Skopírovať týždeň</button>
+                <button type="button" class="${btn}" onclick="openBulkCancelSheet()">Hromadné zrušenie (dovolenka)</button>
                 <button type="button" class="${btn}" onclick="openExportSheet()">Export dát (Excel, PDF)</button>
                 <button type="button" class="${btn}" onclick="window.open(TESTS_URL, '_blank', 'noopener')">Skúšobné testy (SKVZA) ↗</button>
                 <button type="button" class="${btn}" onclick="closeSheet(); showQrModal()">QR kód aplikácie pre žiakov</button>
@@ -1308,6 +1310,7 @@
                 <button type="button" class="${btn}" onclick="openAnnouncementEditor()">Oznam pre žiakov</button>
                 <button type="button" class="${btn}" onclick="openAuditLog()">História zmien</button>
                 <button type="button" class="${btn}" onclick="openTimeGridEditor()">Mriežka času</button>
+                <button type="button" class="${btn}" onclick="openRulesEditor()">Pravidlá rozvrhu</button>
                 <button type="button" class="${btn}" onclick="openCourseMapEditor()">Mapa kurzu (kroky výcviku)</button>
                 <button type="button" class="${btn}" onclick="closeSheet(); backupAndOpenGoogleDrive()">Zálohovať dáta</button>` : ''}
             `);
@@ -1694,7 +1697,7 @@
                 ${h('Farby v aplikácii')}
                 ${p('<b>Tyrkysová</b> = jazda, <b>indigová (modrofialová)</b> = teória, <b>zelená</b> = hotovo alebo v poriadku, <b>oranžová</b> = treba riešiť, <b>červená</b> = problém alebo obsadené.')}
                 ${h('Žiak: jazdy a teória')}
-                ${p('Voľné termíny nájdete v knižke. Na termín sa prihlásite jedným ťuknutím. Odhlásiť sa dá najneskôr 24 hodín vopred. Pri obsadenom termíne (červené <b>OBSADENÉ</b>) sa môžete pridať na čakaciu listinu.')}
+                ${p('Voľné termíny nájdete v knižke. Na termín sa prihlásite jedným ťuknutím. Odhlásiť sa dá najneskôr v limite, ktorý určí autoškola (predvolene 24 hodín vopred). Pri obsadenom termíne (červené <b>OBSADENÉ</b>) sa môžete pridať na čakaciu listinu.')}
                 ${p('Postup v kurze a kalendár vidíte priamo v knižke. Jazdu si môžete uložiť do kalendára v telefóne.')}
                 ${p('<b>Skúšobné testy:</b> v knižke je modré tlačidlo s odkazom na testy podľa skupín vodičského oprávnenia (stránka SKVZA).')}
                 ${p('<b>Chat:</b> tlačidlo 💬 vpravo dole otvorí chat skupiny inštruktora a jeho žiakov. Všetci v skupine vidia správy a mená. Nepíšte tam osobné údaje.')}
@@ -1705,6 +1708,7 @@
                 ${p('<b>Odjazdené / Odučené:</b> tlačidlo pri termíne potvrdí hodinu a pripíše hodiny žiakom. Omylom označený termín vrátite tlačidlom <b>Vrátiť späť</b>, hodiny sa odpočítajú.')}
                 ${p('<b>Zastupovanie:</b> pri vytvorení termínu vyberte kolegu v poli Zastupovanie.')}
                 ${p('<b>Farby pri žiakoch:</b> zelená = v poriadku, oranžová = treba riešiť (dlho nejazdil alebo neuhradený kurz), červená = problém (lekárska neplatná).')}
+                ${p('<b>Skopírovať týždeň</b> (Viac) vytvorí vaše termíny na ďalšie týždne, <b>Hromadné zrušenie</b> zruší termíny v období (dovolenka, servis) a pošle správu skupine.')}
                 ${p('<b>Platby:</b> pri žiakovi ikona zoznamu → záložka Platby (cena kurzu, platby, zostatok).')}
                 ${p('<b>Zrušenie termínu:</b> kôš pri termíne, vyberiete dôvod a môžete poslať správu do chatu.')}
                 ${p('<b>Export:</b> Viac → Export dát (Excel alebo PDF). <b>História zmien</b> a <b>Mriežka času</b> sú v Viac (majiteľ).')}
@@ -1938,6 +1942,7 @@
                 <input id="expMonth" type="month" value="${ym}" class="w-full mb-3 px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl">
                 <button type="button" class="${btn}" onclick="downloadCsv('ziaci.csv', exportStudentRows())">Žiaci (Excel / CSV)</button>
                 <button type="button" class="${btn}" onclick="downloadCsv('terminy-' + document.getElementById('expMonth').value + '.csv', exportSessionRows(document.getElementById('expMonth').value))">Termíny mesiaca (Excel / CSV)</button>
+                <button type="button" class="${btn}" onclick="downloadCsv('hodiny-' + document.getElementById('expMonth').value + '.csv', exportHoursRows(document.getElementById('expMonth').value))">Hodiny inštruktorov za mesiac (CSV)</button>
                 <button type="button" class="${btn}" onclick="printTable('Žiaci', exportStudentRows())">Žiaci (PDF / tlač)</button>
                 <button type="button" class="${btn}" onclick="printTable('Termíny ' + document.getElementById('expMonth').value, exportSessionRows(document.getElementById('expMonth').value))">Termíny mesiaca (PDF / tlač)</button>`);
         }
@@ -1997,10 +2002,157 @@
             showSheet('História zmien', list.length ? list.map(e => `<div class="py-2 border-b border-stone-100 dark:border-stone-800 text-sm"><p class="text-[11px] text-stone-500 dark:text-stone-400">${fmt(e.at)} · ${escapeHtml(e.actorName)}</p><p><b>${escapeHtml(e.action)}</b>: ${escapeHtml(e.detail)}</p></div>`).join('') : '<p class="text-sm text-stone-500 dark:text-stone-400">Zatiaľ žiadne záznamy.</p>');
         }
 
+        function isoLocal(d) {
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function addDaysIso(iso, n) {
+            const d = new Date(iso + 'T12:00:00');
+            d.setDate(d.getDate() + n);
+            return isoLocal(d);
+        }
+
+        function sessionConflict(cand, ignoreId) {
+            const buf = (Number(appState.bufferMin) || 0) * 60000;
+            const start = sessionStartMs(cand);
+            const end = start + (Number(cand.vh) || 2) * 45 * 60000;
+            const inst = cand.instructorId || 'owner';
+            return appState.sessions.find(o => {
+                if (o.id === ignoreId || o.status === 'completed' || o.date !== cand.date || (o.instructorId || 'owner') !== inst) return false;
+                const os = sessionStartMs(o);
+                const oe = os + (Number(o.vh) || 2) * 45 * 60000;
+                return start < oe + buf && end > os - buf;
+            });
+        }
+
+        function refreshLocationList() {
+            let dl = document.getElementById('locList');
+            if (!dl) { dl = document.createElement('datalist'); dl.id = 'locList'; document.body.appendChild(dl); }
+            const set = new Set(['Pred autoškolou']);
+            appState.sessions.forEach(x => { if (x.location) set.add(x.location); });
+            dl.innerHTML = Array.from(set).map(v => `<option value="${escapeHtml(v)}"></option>`).join('');
+        }
+
+        function openRulesEditor() {
+            const sel = (vals, cur, suf) => vals.map(v => `<option value="${v}"${Number(cur) === v ? ' selected' : ''}>${v} ${suf}</option>`).join('');
+            const cls = 'w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl';
+            showSheet('Pravidlá rozvrhu', `
+                <label class="block text-xs font-bold mb-1">Žiak sa môže odhlásiť najneskôr</label>
+                <select id="ruCancel" class="${cls}">${sel([6, 12, 24, 48], appState.cancelLimitHours || 24, 'hodín vopred')}</select>
+                <label class="block text-xs font-bold mt-3 mb-1">Rezerva medzi jazdami inštruktora</label>
+                <select id="ruBuffer" class="${cls}">${sel([0, 5, 10, 15, 20, 30], appState.bufferMin || 0, 'min')}</select>
+                <p class="text-[11px] text-stone-500 dark:text-stone-400 mt-2">Rezerva sa kontroluje pri vytvorení a úprave termínu, aby sa jazdy neprekrývali.</p>
+                <button type="button" onclick="saveRules()" class="mt-4 w-full py-2.5 text-sm font-bold bg-teal-700 hover:bg-teal-800 text-white rounded-xl">Uložiť</button>`);
+        }
+
+        function saveRules() {
+            appState.cancelLimitHours = Number(document.getElementById('ruCancel').value) || 24;
+            appState.bufferMin = Number(document.getElementById('ruBuffer').value) || 0;
+            saveState();
+            if (window.CloudSync) window.CloudSync.saveConfig(appState);
+            closeSheet();
+            showToast('Pravidlá boli uložené.');
+        }
+
+        function openCopyWeekSheet() {
+            const d = new Date();
+            d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+            const cls = 'w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl';
+            showSheet('Skopírovať týždeň', `<p class="text-xs text-stone-500 dark:text-stone-400 mb-3">Vaše termíny zo zvoleného týždňa sa skopírujú na ďalšie týždne. Prihlásení žiaci sa nekopírujú, existujúce termíny sa neprepíšu.</p>
+                <label class="block text-xs font-bold mb-1">Týždeň začína (pondelok)</label>
+                <input id="cwStart" type="date" value="${isoLocal(d)}" class="${cls}">
+                <label class="block text-xs font-bold mt-3 mb-1">Na koľko ďalších týždňov</label>
+                <select id="cwWeeks" class="${cls}">${[1, 2, 3, 4, 6, 8].map(n => `<option value="${n}"${n === 4 ? ' selected' : ''}>${n}</option>`).join('')}</select>
+                <button type="button" onclick="runCopyWeek()" class="mt-4 w-full py-2.5 text-sm font-bold bg-teal-700 hover:bg-teal-800 text-white rounded-xl">Skopírovať</button>`);
+        }
+
+        function runCopyWeek() {
+            const start = document.getElementById('cwStart').value;
+            const weeks = parseInt(document.getElementById('cwWeeks').value, 10) || 1;
+            if (!start) { showToast('Zvoľte začiatok týždňa.'); return; }
+            const end = addDaysIso(start, 6);
+            const me = myInstructorId();
+            const src = appState.sessions.filter(s => (s.instructorId || 'owner') === me && s.date >= start && s.date <= end);
+            if (!src.length) { showToast('V zvolenom týždni nemáte žiadne termíny.'); return; }
+            const fresh = [];
+            for (let k = 1; k <= weeks; k++) {
+                src.forEach(s => {
+                    const date = addDaysIso(s.date, 7 * k);
+                    const exists = appState.sessions.some(o => (o.instructorId || 'owner') === me && o.date === date && o.time === s.time && o.type === s.type) || fresh.some(o => o.date === date && o.time === s.time && o.type === s.type);
+                    if (exists) return;
+                    fresh.push({ ...s, id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date, bookedStudents: [], waitlist: [], noShow: [], status: 'scheduled', createdAt: Date.now() });
+                });
+            }
+            if (!fresh.length) { showToast('Všetky termíny už existujú.'); return; }
+            if (!confirm(`Vytvorí sa ${fresh.length} nových termínov. Pokračovať?`)) return;
+            fresh.forEach(s => { appState.sessions.push(s); if (window.CloudSync) window.CloudSync.upsertSession(s); });
+            saveState();
+            logAction('Skopírovaný týždeň', `${fresh.length} termínov (od ${start}, ${weeks} týždňov)`);
+            closeSheet();
+            renderAppShell();
+            showToast(`Vytvorených termínov: ${fresh.length}.`);
+        }
+
+        function openBulkCancelSheet() {
+            const today = isoLocal(new Date());
+            const cls = 'w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl';
+            showSheet('Hromadné zrušenie (dovolenka)', `<p class="text-xs text-stone-500 dark:text-stone-400 mb-3">Zruší všetky vaše plánované termíny v zvolenom období. Hodiny už odjazdené sa nemenia.</p>
+                <div class="grid grid-cols-2 gap-2"><div><label class="block text-xs font-bold mb-1">Od</label><input id="bcFrom" type="date" value="${today}" class="${cls}"></div><div><label class="block text-xs font-bold mb-1">Do</label><input id="bcTo" type="date" value="${addDaysIso(today, 6)}" class="${cls}"></div></div>
+                <label class="block text-xs font-bold mt-3 mb-1">Dôvod</label>
+                <select id="bcReason" class="${cls}"><option>Dovolenka</option><option>Servis vozidla</option><option>Termín skúšok</option><option>Organizačné dôvody</option></select>
+                <label class="flex items-center gap-2 mt-3 text-sm"><input type="checkbox" id="bcNotify" checked class="w-4 h-4"> Poslať správu do chatu skupiny</label>
+                <button type="button" onclick="runBulkCancel()" class="mt-4 w-full py-2.5 text-sm font-bold bg-red-600 hover:bg-red-700 text-white rounded-xl">Zrušiť termíny</button>`);
+        }
+
+        function runBulkCancel() {
+            const from = document.getElementById('bcFrom').value, to = document.getElementById('bcTo').value;
+            if (!from || !to || to < from) { showToast('Skontrolujte dátumy.'); return; }
+            const me = myInstructorId();
+            const list = appState.sessions.filter(s => (s.instructorId || 'owner') === me && s.status !== 'completed' && s.date >= from && s.date <= to);
+            if (!list.length) { showToast('V tomto období nemáte žiadne plánované termíny.'); return; }
+            const booked = list.reduce((a, s) => a + (s.bookedStudents || []).length, 0);
+            if (!confirm(`Zruší sa ${list.length} termínov (prihlásení žiaci: ${booked}). Pokračovať?`)) return;
+            const reason = document.getElementById('bcReason').value;
+            if (booked && document.getElementById('bcNotify').checked) {
+                postGroupMessage(me, `Termíny od ${formatDateSK(from)} do ${formatDateSK(to)} sú zrušené. Dôvod: ${reason}.`);
+            }
+            const ids = new Set(list.map(s => s.id));
+            appState.sessions = appState.sessions.filter(s => !ids.has(s.id));
+            saveState();
+            if (window.CloudSync) list.forEach(s => window.CloudSync.deleteSession(s.id));
+            logAction('Hromadné zrušenie', `${list.length} termínov (${from} – ${to}), dôvod: ${reason}`);
+            closeSheet();
+            renderAppShell();
+            showToast(`Zrušených termínov: ${list.length}.`);
+        }
+
+        function sendSessionMessage(id) {
+            const s = appState.sessions.find(x => x.id === id);
+            const t = document.getElementById('esMsg').value.trim();
+            if (!s || !t) { showToast('Napíšte správu.'); return; }
+            postGroupMessage(s.instructorId || 'owner', `📢 ${s.type === 'theory' ? 'Teória' : 'Jazda'} ${s.title} (${formatDateSK(s.date)} ${s.time}): ${t}`);
+            closeSheet();
+            showToast('Správa bola poslaná do chatu skupiny.');
+        }
+
+        function exportHoursRows(ym) {
+            const head = ['Inštruktor', 'Odjazdené VH (jazdy)', 'Počet jázd', 'Odučené VH (teória)', 'Počet teórií'];
+            const map = {};
+            appState.sessions.filter(s => s.status === 'completed' && (s.date || '').startsWith(ym)).forEach(s => {
+                const key = s.instructorId || 'owner';
+                const att = (s.bookedStudents || []).filter(id => !(Array.isArray(s.noShow) ? s.noShow : []).includes(id)).length;
+                if (!att) return;
+                const m = map[key] = map[key] || { dv: 0, dc: 0, tv: 0, tc: 0 };
+                if (s.type === 'theory') { m.tv += Number(s.vh) || 2; m.tc += 1; } else { m.dv += Number(s.vh) || 2; m.dc += 1; }
+            });
+            return [head, ...Object.keys(map).map(k => [instructorNameById(k), map[k].dv, map[k].dc, map[k].tv, map[k].tc])];
+        }
+
         function openEditSession(id) {
             const s = appState.sessions.find(x => x.id === id);
             if (!s) return;
             if (s.status === 'completed') { showToast('Najprv vráťte termín späť, potom ho môžete upraviť.'); return; }
+            refreshLocationList();
             const maxVh = s.type === 'theory' ? 10 : 3;
             const vhOpts = Array.from({ length: maxVh }, (_, i) => `<option value="${i + 1}"${(Number(s.vh) || 2) === i + 1 ? ' selected' : ''}>${i + 1} VH (${(i + 1) * 45} min)</option>`).join('');
             const inp = 'w-full px-3 py-2 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl';
@@ -2011,8 +2163,9 @@
                 ${lab('Čas začiatku (po 45 min)')}<select id="esTime" class="${inp}">${timeSlotOptions(s.time)}</select>
                 ${lab('Rozsah')}<select id="esVh" class="${inp}">${vhOpts}</select>
                 ${lab('Kapacita (prihlásených: ' + s.bookedStudents.length + ')')}<input id="esCap" type="number" min="1" max="30" class="${inp}" value="${Number(s.capacity) || 1}">
-                ${lab('Miesto')}<input id="esLoc" class="${inp}" value="${escapeHtml(s.location)}">
-                <button type="button" onclick="saveEditSession(${jsArg(id)})" class="mt-4 w-full py-2.5 text-sm font-bold bg-teal-700 hover:bg-teal-800 text-white rounded-xl">Uložiť zmeny</button>`);
+                ${lab('Miesto')}<input id="esLoc" list="locList" class="${inp}" value="${escapeHtml(s.location)}">
+                <button type="button" onclick="saveEditSession(${jsArg(id)})" class="mt-4 w-full py-2.5 text-sm font-bold bg-teal-700 hover:bg-teal-800 text-white rounded-xl">Uložiť zmeny</button>
+                <div class="mt-5 pt-4 border-t border-stone-200 dark:border-stone-700"><label class="block text-xs font-bold mb-1">Správa k termínu (uvidí ju celá skupina v chate)</label><textarea id="esMsg" rows="2" class="${inp}" placeholder="Napr. Zajtra začíname o 16:30, prineste si potvrdenie."></textarea><button type="button" onclick="sendSessionMessage(${jsArg(id)})" class="mt-2 w-full py-2.5 text-sm font-bold bg-stone-700 hover:bg-stone-800 text-white rounded-xl">Poslať správu</button></div>`);
         }
 
         function saveEditSession(id) {
@@ -2026,6 +2179,8 @@
             const loc = document.getElementById('esLoc').value.trim();
             if (!title || !date || !loc) { showToast('Vyplňte názov, dátum a miesto.'); return; }
             if (cap < s.bookedStudents.length) { showToast(`Kapacita nemôže byť menšia než počet prihlásených (${s.bookedStudents.length}).`); return; }
+            const clashE = sessionConflict({ ...s, date, time, vh }, s.id);
+            if (clashE) { showToast(`Prekrýva sa s termínom „${clashE.title}“ (${clashE.time}), vrátane rezervy ${Number(appState.bufferMin) || 0} min.`); return; }
             s.title = title; s.date = date; s.time = time; s.vh = vh; s.capacity = cap; s.location = loc;
             saveState();
             if (window.CloudSync) window.CloudSync.upsertSession(s);
@@ -3260,8 +3415,8 @@
                 if (s.bookedStudents.length >= s.capacity) { showToast('Tento termín je už obsadený.'); return; }
                 const clash = appState.sessions.some(o => o.id !== s.id && o.status !== 'completed' && o.bookedStudents.includes(studentId) && o.date === s.date && o.time === s.time);
                 if (clash) { showToast('V rovnakom čase už máte iný termín.'); return; }
-            } else if (!isAdmin && startsIn < 24 * 3600 * 1000) {
-                showToast('Odhlásiť sa dá najneskôr 24 hodín vopred. Zavolajte inštruktorovi.');
+            } else if (!isAdmin && startsIn < (Number(appState.cancelLimitHours) || 24) * 3600 * 1000) {
+                showToast(`Odhlásiť sa dá najneskôr ${Number(appState.cancelLimitHours) || 24} hodín vopred. Zavolajte inštruktorovi.`);
                 return;
             }
             if (window.CloudSync && window.CloudSync.isOnline()) {
@@ -3289,6 +3444,8 @@
             document.getElementById('sessionCapacityInput').value = isDrive ? 1 : 12;
             document.getElementById('sessionLocationInput').value = isDrive ? 'Pred autoškolou' : 'Učebňa autoškoly';
 
+            refreshLocationList();
+            document.getElementById('sessionLocationInput').setAttribute('list', 'locList');
             document.getElementById('sessionTimeInput').innerHTML = timeSlotOptions(getTimeGridStart());
             const maxVh = isDrive ? 3 : 10;
             document.getElementById('sessionVhInput').innerHTML = Array.from({ length: maxVh }, (_, i) => `<option value="${i + 1}"${i + 1 === 2 ? ' selected' : ''}>${i + 1} VH (${(i + 1) * 45} min)</option>`).join('');
@@ -3336,6 +3493,8 @@
                 createdAt: Date.now()
             };
 
+            const clash = sessionConflict(newSession, null);
+            if (clash) { showToast(`Prekrýva sa s termínom „${clash.title}“ (${clash.time}), vrátane rezervy ${Number(appState.bufferMin) || 0} min.`); return; }
             appState.sessions.push(newSession);
             saveState();
             if (window.CloudSync) window.CloudSync.upsertSession(newSession);
@@ -3945,6 +4104,8 @@
                 if (Array.isArray(cfg.courseSteps) && cfg.courseSteps.length) appState.courseSteps = cfg.courseSteps;
                 if ('announcement' in cfg) appState.announcement = cfg.announcement || null;
                 if (cfg.timeGridStart) appState.timeGridStart = cfg.timeGridStart;
+                if (cfg.cancelLimitHours) appState.cancelLimitHours = cfg.cancelLimitHours;
+                if ('bufferMin' in cfg) appState.bufferMin = cfg.bufferMin || 0;
                 if (cfg.appVersion) appState.appVersion = cfg.appVersion;
 
                 if (previousKnown === null) {
@@ -3998,6 +4159,19 @@
                     sessions.filter(x => !(x.id in prev) && x.status !== 'completed').forEach(x => {
                         showToast(`Nový termín: ${x.type === 'theory' ? 'teória' : 'jazda'} – ${x.title} (${formatDateSK(x.date)} ${x.time})`);
                         if (navigator.vibrate) navigator.vibrate(150);
+                    });
+                }
+                if (currentUser && currentUser.role === 'student' && Object.keys(prev).length) {
+                    const me = currentUser.studentId;
+                    sessions.forEach(x => {
+                        const before = prev[x.id];
+                        if (!before) return;
+                        const cap = Number(x.capacity) || 1;
+                        const now = x.bookedStudents || [];
+                        if (before.length >= cap && now.length < cap && (x.waitlist || []).includes(me) && !now.includes(me)) {
+                            showToast(`Uvoľnilo sa miesto: ${x.title} (${formatDateSK(x.date)} ${x.time}). Prihláste sa!`);
+                            if (navigator.vibrate) navigator.vibrate([150, 80, 150]);
+                        }
                     });
                 }
                 if (currentUser && currentUser.role === 'admin' && Object.keys(prev).length) {
@@ -4408,7 +4582,9 @@
                     vehicles: state.vehicles || [],
                     courseSteps: state.courseSteps || [],
                     announcement: state.announcement || null,
-                    timeGridStart: state.timeGridStart || '08:00'
+                    timeGridStart: state.timeGridStart || '08:00',
+                    cancelLimitHours: state.cancelLimitHours || 24,
+                    bufferMin: state.bufferMin || 0
                 }), 'Nepodarilo sa uložiť nastavenia do cloudu.');
             },
             saveInstructorProfile(id, data) {
