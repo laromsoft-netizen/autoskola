@@ -74,6 +74,8 @@
         }
     </style>
     <style>
+        details > summary { list-style: none; }
+        details > summary::-webkit-details-marker { display: none; }
         #introSplash { position: fixed; inset: 0; z-index: 20000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #fff; background: linear-gradient(135deg, #0f766e 0%, #0d9488 55%, #047857 100%); transition: opacity .5s ease; }
         #introSplash.intro-out { opacity: 0; pointer-events: none; }
         #introSplash .intro-logo { width: 140px; height: 140px; border-radius: 36px; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.3); box-shadow: 0 18px 50px rgba(0,0,0,.25); animation: introWheel .9s cubic-bezier(.2,.8,.2,1) both; }
@@ -392,23 +394,23 @@
             </div>
 
             <!-- Navigačné karty (Tabs) -->
-            <div class="flex overflow-x-auto gap-2 pb-1 no-scrollbar">
-                <button onclick="switchTab('dashboard')" id="tab-dashboard" class="nav-tab active-tab px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap flex items-center gap-2 bg-teal-700 text-white shadow-sm transition">
-                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Prehľad dňa
+            <div class="grid grid-cols-5 gap-1.5">
+                <button onclick="switchTab('dashboard')" id="tab-dashboard" class="nav-tab active-tab px-1 py-2 sm:px-4 sm:py-2.5 rounded-xl text-[11px] sm:text-sm font-bold flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 leading-tight text-center bg-teal-700 text-white shadow-sm transition">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Prehľad
                 </button>
-                <button onclick="switchTab('schedule')" id="tab-schedule" class="nav-tab px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap flex items-center gap-2 bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 border border-stone-200/80 dark:border-stone-800 transition">
-                    <i data-lucide="calendar-days" class="w-4 h-4"></i> Rozvrh jázd a teórie
+                <button onclick="switchTab('schedule')" id="tab-schedule" class="nav-tab px-1 py-2 sm:px-4 sm:py-2.5 rounded-xl text-[11px] sm:text-sm font-bold flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 leading-tight text-center bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 border border-stone-200/80 dark:border-stone-800 transition">
+                    <i data-lucide="calendar-days" class="w-4 h-4"></i> Rozvrh
                 </button>
-                <button onclick="switchTab('students')" id="tab-students" class="nav-tab px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap flex items-center gap-2 bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 border border-stone-200/80 dark:border-stone-800 transition">
-                    <i data-lucide="users" class="w-4 h-4"></i> Žiaci a progres
+                <button onclick="switchTab('students')" id="tab-students" class="nav-tab px-1 py-2 sm:px-4 sm:py-2.5 rounded-xl text-[11px] sm:text-sm font-bold flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 leading-tight text-center bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 border border-stone-200/80 dark:border-stone-800 transition">
+                    <i data-lucide="users" class="w-4 h-4"></i> Žiaci
                 </button>
-                <button onclick="switchTab('exams')" id="tab-exams" class="hidden nav-tab px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap flex items-center gap-2 bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 border border-stone-200/80 dark:border-stone-800 transition">
+                <button onclick="switchTab('exams')" id="tab-exams" class="hidden nav-tab px-1 py-2 sm:px-4 sm:py-2.5 rounded-xl text-[11px] sm:text-sm font-bold flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 leading-tight text-center bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 border border-stone-200/80 dark:border-stone-800 transition">
                     <i data-lucide="award" class="w-4 h-4"></i> Záverečné skúšky
                 </button>
-                <button onclick="switchTab('vehicle')" id="tab-vehicle" class="nav-tab px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap flex items-center gap-2 bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 border border-stone-200/80 dark:border-stone-800 transition">
-                    <i data-lucide="gauge" class="w-4 h-4"></i> Vozidlo a kniha jázd
+                <button onclick="switchTab('vehicle')" id="tab-vehicle" class="nav-tab px-1 py-2 sm:px-4 sm:py-2.5 rounded-xl text-[11px] sm:text-sm font-bold flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 leading-tight text-center bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 border border-stone-200/80 dark:border-stone-800 transition">
+                    <i data-lucide="gauge" class="w-4 h-4"></i> Vozidlo
                 </button>
-                <button type="button" onclick="openMoreSheet()" id="moreBtn" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap flex items-center gap-2 bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-300 border border-stone-200/80 dark:border-stone-800">
+                <button type="button" onclick="openMoreSheet()" id="moreBtn" class="px-1 py-2 sm:px-4 sm:py-2.5 rounded-xl text-[11px] sm:text-sm font-bold flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 leading-tight text-center bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-300 border border-stone-200/80 dark:border-stone-800">
                     <i data-lucide="more-horizontal" class="w-4 h-4"></i> Viac
                 </button>
             </div>
@@ -1124,7 +1126,7 @@
 
         // Hlavný stav aplikácie v pamäti (synchronizovaný s online databázou)
         let appState = getDefaultState();
-        const APP_VERSION = '2026-12-27d';
+        const APP_VERSION = '2026-12-27e';
         let currentUser = null; // { role: 'admin' | 'student', studentId?: string }
         let adminPreviewStudentId = null;
         let currentScheduleFilter = 'all';
@@ -1296,23 +1298,30 @@
 
         function openMoreSheet() {
             const isOwner = currentUser && currentUser.role === 'admin' && currentUser.isOwner !== false;
-            const btn = 'w-full text-left px-4 py-3 mb-2 rounded-xl bg-stone-100 dark:bg-stone-800 text-sm font-bold';
+            const btn = 'w-full text-left px-4 py-2.5 mb-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 text-sm font-semibold';
+            const h = (t) => `<p class="text-[11px] font-extrabold uppercase tracking-wide text-stone-400 mt-3 mb-1.5">${t}</p>`;
             showSheet('Viac', `
+                ${h('Rozvrh a výučba')}
                 <button type="button" class="${btn}" onclick="closeSheet(); switchTab('exams')">Záverečné skúšky</button>
-                <button type="button" class="${btn}" onclick="showHelp()">Návod a pomoc</button>
                 <button type="button" class="${btn}" onclick="openCopyWeekSheet()">Skopírovať týždeň</button>
                 <button type="button" class="${btn}" onclick="openBulkCancelSheet()">Hromadné zrušenie (dovolenka)</button>
-                <button type="button" class="${btn}" onclick="openExportSheet()">Export dát (Excel, PDF)</button>
+                ${h('Žiaci')}
                 <button type="button" class="${btn}" onclick="window.open(TESTS_URL, '_blank', 'noopener')">Skúšobné testy (SKVZA) ↗</button>
-                <button type="button" class="${btn}" onclick="closeSheet(); showQrModal()">QR kód aplikácie pre žiakov</button>
-                ${!isOwner ? `<button type="button" class="${btn}" onclick="openMyProfile()">Môj profil</button>` : ''}
-                ${isOwner ? `
-                <button type="button" class="${btn}" onclick="openAnnouncementEditor()">Oznam pre žiakov</button>
-                <button type="button" class="${btn}" onclick="openAuditLog()">História zmien</button>
-                <button type="button" class="${btn}" onclick="openTimeGridEditor()">Mriežka času</button>
-                <button type="button" class="${btn}" onclick="openRulesEditor()">Pravidlá rozvrhu</button>
-                <button type="button" class="${btn}" onclick="openCourseMapEditor()">Mapa kurzu (kroky výcviku)</button>
-                <button type="button" class="${btn}" onclick="closeSheet(); backupAndOpenGoogleDrive()">Zálohovať dáta</button>` : ''}
+                ${isOwner ? `<button type="button" class="${btn}" onclick="openAnnouncementEditor()">Oznam pre žiakov</button>` : `<button type="button" class="${btn}" onclick="openMyProfile()">Môj profil</button>`}
+                <details class="mt-3 rounded-xl border border-stone-200 dark:border-stone-700">
+                    <summary class="px-4 py-2.5 text-sm font-bold cursor-pointer flex items-center justify-between"><span>⋯ Ďalšie možnosti</span><span aria-hidden="true">▾</span></summary>
+                    <div class="p-2">
+                        <button type="button" class="${btn}" onclick="openExportSheet()">Export dát (Excel, PDF)</button>
+                        <button type="button" class="${btn}" onclick="closeSheet(); showQrModal()">QR kód aplikácie pre žiakov</button>
+                        <button type="button" class="${btn}" onclick="showHelp()">Návod a pomoc</button>
+                        ${isOwner ? `
+                        <button type="button" class="${btn}" onclick="openCourseMapEditor()">Mapa kurzu (kroky výcviku)</button>
+                        <button type="button" class="${btn}" onclick="openTimeGridEditor()">Mriežka času</button>
+                        <button type="button" class="${btn}" onclick="openRulesEditor()">Pravidlá rozvrhu</button>
+                        <button type="button" class="${btn}" onclick="openAuditLog()">História zmien</button>
+                        <button type="button" class="${btn}" onclick="closeSheet(); backupAndOpenGoogleDrive()">Zálohovať dáta</button>` : ''}
+                    </div>
+                </details>
             `);
         }
 
